@@ -27,6 +27,7 @@ class AppState extends ChangeNotifier {
       reminderIds = {},
       interests = {'Danza', 'Arte'};
   List<Map<String, dynamic>> drafts = [];
+  Map<String, dynamic>? organizerApplication;
   String? name, email, startupMessage;
   bool firebaseReady = false, nearbyEnabled = false;
   bool demoCatalog = true;
@@ -36,8 +37,12 @@ class AppState extends ChangeNotifier {
   Future<void> initialize() async {
     final anchorText = await prefs.getString('demoAnchor');
     final anchor = DateTime.tryParse(anchorText ?? '') ?? DateTime.now();
-    await prefs.setString('demoAnchor', anchor.toIso8601String());
-    events = demoEvents(anchor);
+    final earliestAnchor = DateTime(2026, 11, 26);
+    final demoAnchor = anchor.isBefore(earliestAnchor)
+        ? earliestAnchor
+        : anchor;
+    await prefs.setString('demoAnchor', demoAnchor.toIso8601String());
+    events = demoEvents(demoAnchor);
     saved = (await prefs.getStringList('saved') ?? []).toSet();
     liked = (await prefs.getStringList('liked') ?? []).toSet();
     reminderIds = (await prefs.getStringList('reminders') ?? []).toSet();
@@ -52,6 +57,12 @@ class AppState extends ChangeNotifier {
       drafts = (jsonDecode(storedDrafts) as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
+    }
+    final storedApplication = await prefs.getString('organizerApplication');
+    if (storedApplication != null) {
+      organizerApplication = Map<String, dynamic>.from(
+        jsonDecode(storedApplication) as Map,
+      );
     }
     try {
       await reminders.initialize();
@@ -238,6 +249,7 @@ class AppState extends ChangeNotifier {
         'liked': liked.toList(),
         'interests': interests.toList(),
         'drafts': drafts,
+        'organizerApplication': organizerApplication,
         'interestsChosen': interestsChosen,
       }),
     );
@@ -256,6 +268,9 @@ class AppState extends ChangeNotifier {
     drafts = (data['drafts'] as List? ?? [])
         .map((d) => Map<String, dynamic>.from(d as Map))
         .toList();
+    organizerApplication = data['organizerApplication'] == null
+        ? null
+        : Map<String, dynamic>.from(data['organizerApplication'] as Map);
     interestsChosen = data['interestsChosen'] as bool? ?? false;
     // Pending device notifications belong to the session that scheduled them.
     reminderIds = {};
@@ -264,6 +279,14 @@ class AppState extends ChangeNotifier {
     await prefs.setStringList('liked', liked.toList());
     await prefs.setStringList('interests', interests.toList());
     await prefs.setString('drafts', jsonEncode(drafts));
+    if (organizerApplication == null) {
+      await prefs.remove('organizerApplication');
+    } else {
+      await prefs.setString(
+        'organizerApplication',
+        jsonEncode(organizerApplication),
+      );
+    }
     await prefs.setBool('interestsChosen', interestsChosen);
     await prefs.setBool('nearby', false);
     await prefs.setStringList('reminders', []);
@@ -283,6 +306,7 @@ class AppState extends ChangeNotifier {
     }
     name = null;
     email = null;
+    organizerApplication = null;
     await prefs.remove('demoName');
     await prefs.remove('demoEmail');
     notifyListeners();
@@ -335,6 +359,20 @@ class AppState extends ChangeNotifier {
     if (!loggedIn) return;
     drafts.add({...draft, 'createdAt': DateTime.now().toIso8601String()});
     await prefs.setString('drafts', jsonEncode(drafts));
+    notifyListeners();
+  }
+
+  Future<void> applyAsOrganizer(Map<String, dynamic> application) async {
+    if (!loggedIn) return;
+    organizerApplication = {
+      ...application,
+      'status': 'Pendiente de revisión',
+      'submittedAt': DateTime.now().toIso8601String(),
+    };
+    await prefs.setString(
+      'organizerApplication',
+      jsonEncode(organizerApplication),
+    );
     notifyListeners();
   }
 }

@@ -29,6 +29,10 @@ android {
 
     buildTypes {
         release {
+            // Dart's generated Android interop calls plugin methods by name.
+            // R8 renaming broke SharedPreferencesAsync at startup on the demo phone.
+            isMinifyEnabled = false
+            isShrinkResources = false
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")

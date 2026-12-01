@@ -137,6 +137,63 @@ void main() {
     expect(result.any((e) => e.id == 'sabores'), isFalse);
     expect(events.first.distanceFrom(-8.1116, -79.0287), closeTo(0, .001));
   });
+  test('Budget and zone filters combine for survey priorities', () {
+    final result = filterEvents(events, maxPrice: 30, area: 'Huanchaco');
+    expect(result, isNotEmpty);
+    expect(
+      result.every((e) => e.price <= 30 && e.venue.contains('Huanchaco')),
+      isTrue,
+    );
+  });
+  test(
+    'Installed demo moves old event dates to November 27 or later',
+    () async {
+      final state = AppState(store: MemoryStore());
+      await state.prefs.setString(
+        'demoAnchor',
+        DateTime(2026, 11, 20).toIso8601String(),
+      );
+      await state.initialize();
+      expect(state.events.first.start, DateTime(2026, 11, 27, 18));
+      expect(
+        state.events.every((e) => !e.start.isBefore(DateTime(2026, 11, 27))),
+        isTrue,
+      );
+    },
+  );
+  test('Organizer request stays with its local demo account', () async {
+    final store = MemoryStore();
+    final state = AppState(store: store);
+    await state.initialize();
+    await state.authenticate(
+      'ana@example.test',
+      'clave-demo',
+      register: true,
+      displayName: 'Ana',
+    );
+    await state.applyAsOrganizer({
+      'organization': 'Cultura Norte',
+      'contact': 'ana@example.test',
+      'activity': 'Ferias',
+    });
+    expect(state.organizerApplication?['status'], 'Pendiente de revisión');
+    await state.signOut();
+    await state.authenticate(
+      'bea@example.test',
+      'otra-clave',
+      register: true,
+      displayName: 'Bea',
+    );
+    expect(state.organizerApplication, isNull);
+    await state.signOut();
+    await state.authenticate(
+      'ana@example.test',
+      'clave-demo',
+      register: false,
+      displayName: '',
+    );
+    expect(state.organizerApplication?['organization'], 'Cultura Norte');
+  });
   test(
     'Agenda, interests, likes, profile and drafts survive state recreation',
     () async {

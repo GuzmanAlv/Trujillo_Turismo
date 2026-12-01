@@ -110,13 +110,25 @@ void main() {
     );
     expect(find.text('Explorar como invitado →'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.enterText(find.byKey(const Key('auth-email')), 'ana@example.test');
-    await tester.enterText(find.byKey(const Key('auth-password')), 'incorrecta');
+    await tester.enterText(
+      find.byKey(const Key('auth-email')),
+      'ana@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-password')),
+      'incorrecta',
+    );
     await tester.ensureVisible(find.text('Ingresar'));
     await tester.tap(find.text('Ingresar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Correo o contraseña incorrectos'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('auth-password')), 'clave-demo');
+    expect(
+      find.textContaining('Correo o contraseña incorrectos'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-password')),
+      'clave-demo',
+    );
     await tester.tap(find.text('Ingresar'));
     await tester.pumpAndSettle();
     expect(find.text('Encuentra tu\npróximo encuentro.'), findsOneWidget);
@@ -129,7 +141,7 @@ void main() {
     expect(find.text('Explorar como invitado →'), findsNothing);
     await tester.tap(find.text('Cerca de mí'));
     await tester.pumpAndSettle();
-    expect(find.text('Mapa ilustrativo'), findsOneWidget);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

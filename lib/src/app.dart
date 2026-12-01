@@ -9,8 +9,8 @@ import 'map_view.dart';
 import 'profile.dart';
 import 'access.dart';
 
-void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
-    .showSnackBar(
+void toast(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
     );
 Future<void> openExternal(BuildContext context, Uri uri) async {
@@ -152,6 +152,8 @@ class DiscoverView extends StatefulWidget {
 class _DiscoverViewState extends State<DiscoverView> {
   String query = '';
   String? category;
+  String? area;
+  double? maxPrice;
   bool free = false, upcoming = true;
   DateTime? date;
   final search = TextEditingController();
@@ -171,6 +173,8 @@ class _DiscoverViewState extends State<DiscoverView> {
       query: query,
       category: category,
       freeOnly: free,
+      maxPrice: maxPrice,
+      area: area,
       day: date,
       interests: s.loggedIn ? s.interests : <String>{},
       liked: s.loggedIn ? s.liked : <String>{},
@@ -276,7 +280,11 @@ class _DiscoverViewState extends State<DiscoverView> {
                       tooltip: 'Filtros',
                       onPressed: showFilters,
                       icon: Badge(
-                        isLabelVisible: free || date != null,
+                        isLabelVisible:
+                            free ||
+                            date != null ||
+                            area != null ||
+                            maxPrice != null,
                         child: const Icon(Icons.tune_rounded, color: terra),
                       ),
                     ),
@@ -309,7 +317,7 @@ class _DiscoverViewState extends State<DiscoverView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (free || date != null)
+                  if (free || date != null || area != null || maxPrice != null)
                     Wrap(
                       spacing: 8,
                       children: [
@@ -322,6 +330,18 @@ class _DiscoverViewState extends State<DiscoverView> {
                           InputChip(
                             label: Text(shortDate(date!)),
                             onDeleted: () => setState(() => date = null),
+                          ),
+                        if (area != null)
+                          InputChip(
+                            label: Text(area!),
+                            onDeleted: () => setState(() => area = null),
+                          ),
+                        if (maxPrice != null)
+                          InputChip(
+                            label: Text(
+                              'Hasta S/ ${maxPrice!.toStringAsFixed(0)}',
+                            ),
+                            onDeleted: () => setState(() => maxPrice = null),
                           ),
                       ],
                     ),
@@ -464,6 +484,45 @@ class _DiscoverViewState extends State<DiscoverView> {
                   },
                 ),
                 const SizedBox(height: 16),
+                const Text('Presupuesto máximo'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final price in <double?>[null, 30, 60])
+                      ChoiceChip(
+                        label: Text(
+                          price == null ? 'Todos' : 'Hasta S/ ${price.toInt()}',
+                        ),
+                        selected: maxPrice == price,
+                        onSelected: (_) {
+                          setState(() => maxPrice = price);
+                          update(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text('Zona'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final zone in <String?>[
+                      null,
+                      'Centro',
+                      'Huanchaco',
+                      'Víctor Larco',
+                    ])
+                      ChoiceChip(
+                        label: Text(zone ?? 'Todas'),
+                        selected: area == zone,
+                        onSelected: (_) {
+                          setState(() => area = zone);
+                          update(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('Ver eventos'),
@@ -473,6 +532,8 @@ class _DiscoverViewState extends State<DiscoverView> {
                     setState(() {
                       date = null;
                       free = false;
+                      area = null;
+                      maxPrice = null;
                       category = null;
                       upcoming = true;
                       query = '';
@@ -699,10 +760,7 @@ class EventCard extends StatelessWidget {
                       tooltip: 'Copiar evento',
                       onPressed: () async {
                         await Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                '${e.title.replaceAll('\n', ' ')}\n${shortDate(e.start)} ${hour(e.start)} · ${e.venue}\n${e.sourceUrl.isEmpty ? 'Evento ilustrativo de Trama (demo)' : e.sourceUrl}',
-                          ),
+                          ClipboardData(text: digitalEventCard(e)),
                         );
                         if (context.mounted) {
                           toast(context, 'Evento copiado para compartir.');
@@ -757,6 +815,19 @@ void showEvent(BuildContext context, CulturalEvent event, AppState state) {
   );
 }
 
+Uri directionsFor(CulturalEvent event, String mode) =>
+    Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${event.latitude},${event.longitude}',
+      'travelmode': mode,
+    });
+
+String digitalEventCard(CulturalEvent e) =>
+    '${e.title.replaceAll('\n', ' ')}\n'
+    '${shortDate(e.start)} ${hour(e.start)} h · ${e.venue}\n'
+    '${e.priceLabel}\n'
+    '${e.sourceUrl.isEmpty ? 'Evento ilustrativo de Trama (demo)' : e.sourceUrl}';
+
 class EventDetail extends StatelessWidget {
   final CulturalEvent event;
   final AppState state;
@@ -808,6 +879,22 @@ class EventDetail extends StatelessWidget {
                       detailRow(
                         Icons.confirmation_number_outlined,
                         e.priceLabel,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: digitalEventCard(e)),
+                          );
+                          if (context.mounted) {
+                            toast(
+                              context,
+                              'Ficha digital copiada para compartir.',
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.ios_share_outlined),
+                        label: const Text('Copiar ficha digital del evento'),
                       ),
                       const SizedBox(height: 18),
                       Text(e.description),
@@ -878,14 +965,22 @@ class EventDetail extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
-                        onPressed: () => openExternal(
-                          context,
-                          Uri.parse(
-                            'https://www.google.com/maps/dir/?api=1&destination=${e.latitude},${e.longitude}',
-                          ),
-                        ),
+                        onPressed: () =>
+                            openExternal(context, directionsFor(e, 'walking')),
                         icon: const Icon(Icons.directions_outlined),
-                        label: const Text('Cómo llegar con Google Maps'),
+                        label: const Text('Ruta a pie en Google Maps'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            openExternal(context, directionsFor(e, 'transit')),
+                        icon: const Icon(Icons.directions_bus_outlined),
+                        label: const Text('Ruta en transporte público'),
+                      ),
+                      const SizedBox(height: 5),
+                      const Text(
+                        'Las rutas dependen de la disponibilidad de Google Maps. Comprueba el recorrido antes de salir.',
+                        style: TextStyle(fontSize: 12, color: muted),
                       ),
                       const SizedBox(height: 24),
                       Container(
@@ -900,6 +995,18 @@ class EventDetail extends StatelessWidget {
                             const Eyebrow('Información de origen', color: ink),
                             const SizedBox(height: 7),
                             Text(e.source),
+                            const SizedBox(height: 5),
+                            Text(
+                              e.sourceUrl.isEmpty
+                                  ? 'Datos ilustrativos; sin verificación de un organizador.'
+                                  : e.updatedAt == null
+                                  ? 'Fecha de actualización no informada. Comprueba los datos con el organizador antes de asistir.'
+                                  : 'Actualizado el ${shortDate(e.updatedAt!)}. Comprueba los cambios con el organizador.',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: muted,
+                              ),
+                            ),
                             if (e.sourceUrl.isNotEmpty)
                               TextButton(
                                 onPressed: () => openExternal(

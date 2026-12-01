@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'app.dart';
 import 'design.dart';
 import 'event.dart';
@@ -17,21 +17,15 @@ class _MapViewState extends State<MapView> {
   String? selectedId;
   bool locating = false, nearOnly = false;
   String? category;
-  GoogleMapController? controller;
-  @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
-  }
+  final mapController = MapController();
 
   Future<void> locate() async {
     setState(() => locating = true);
     try {
       await widget.state.locate();
-      await controller?.animateCamera(
-        CameraUpdate.newLatLng(
-          LatLng(widget.state.latitude!, widget.state.longitude!),
-        ),
+      mapController.move(
+        LatLng(widget.state.latitude!, widget.state.longitude!),
+        14,
       );
       if (mounted) setState(() => nearOnly = true);
     } catch (e) {
@@ -68,10 +62,6 @@ class _MapViewState extends State<MapView> {
     final selected =
         events.where((e) => e.id == selectedId).firstOrNull ??
         events.firstOrNull;
-    final nativeMap =
-        AppState.mapsEnabled &&
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -115,92 +105,34 @@ class _MapViewState extends State<MapView> {
           borderRadius: BorderRadius.circular(24),
           child: SizedBox(
             height: 350,
-            child: nativeMap
-                ? GoogleMap(
-                    initialCameraPosition: const CameraPosition(
-                      target: LatLng(-8.1116, -79.0287),
-                      zoom: 13,
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: mapController,
+                  options: const MapOptions(
+                    initialCenter: LatLng(-8.1116, -79.0287),
+                    initialZoom: 13,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName:
+                          'pe.trujillo.cultura.trujillo_cultura',
                     ),
-                    onMapCreated: (c) => controller = c,
-                    myLocationEnabled: s.latitude != null,
-                    myLocationButtonEnabled: false,
-                    markers: events
-                        .map(
-                          (e) => Marker(
-                            markerId: MarkerId(e.id),
-                            position: LatLng(e.latitude, e.longitude),
-                            infoWindow: InfoWindow(
-                              title: e.title.replaceAll('\n', ' '),
-                              snippet: e.venue,
-                            ),
-                            onTap: () => setState(() => selectedId = e.id),
-                          ),
-                        )
-                        .toSet(),
-                  )
-                : LayoutBuilder(
-                    builder: (context, size) => Stack(
-                      children: [
-                        Positioned.fill(
-                          child: CustomPaint(painter: _CityPainter()),
-                        ),
-                        const Positioned(
-                          left: 16,
-                          top: 16,
-                          child: Chip(
-                            label: Text(
-                              'Mapa ilustrativo',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                            avatar: Icon(Icons.info_outline, size: 16),
-                          ),
-                        ),
-                        const Positioned(
-                          left: 12,
-                          top: 166,
-                          child: RotatedBox(
-                            quarterTurns: 3,
-                            child: Text(
-                              'OCÉANO PACÍFICO',
-                              style: TextStyle(
-                                color: Color(0xFF6B8F8F),
-                                fontSize: 9,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: size.maxWidth * .49,
-                          top: 196,
-                          child: const Text(
-                            'TRUJILLO',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 12,
-                              letterSpacing: 2,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                    MarkerLayer(
+                      markers: [
                         for (final e in events)
-                          Positioned(
-                            left:
-                                ((e.longitude + 79.14) /
-                                        .14 *
-                                        (size.maxWidth - 60))
-                                    .clamp(8, size.maxWidth - 48),
-                            top: ((-8.06 - e.latitude) / .10 * 250 + 30).clamp(
-                              30,
-                              295,
-                            ),
+                          Marker(
+                            point: LatLng(e.latitude, e.longitude),
+                            width: 44,
+                            height: 44,
                             child: IconButton.filled(
                               tooltip: e.title.replaceAll('\n', ' '),
                               style: IconButton.styleFrom(
                                 backgroundColor: selected?.id == e.id
                                     ? terra
                                     : ink,
-                                minimumSize: const Size(40, 40),
                               ),
                               onPressed: () =>
                                   setState(() => selectedId = e.id),
@@ -212,17 +144,37 @@ class _MapViewState extends State<MapView> {
                               ),
                             ),
                           ),
-                        const Positioned(
-                          bottom: 12,
-                          right: 12,
-                          child: Text(
-                            'Referencia visual · no usar para navegar',
-                            style: TextStyle(fontSize: 9, color: muted),
+                        if (s.latitude != null && s.longitude != null)
+                          Marker(
+                            point: LatLng(s.latitude!, s.longitude!),
+                            width: 38,
+                            height: 38,
+                            child: const Icon(
+                              Icons.my_location,
+                              color: Colors.blue,
+                              size: 32,
+                            ),
                           ),
-                        ),
                       ],
                     ),
+                  ],
+                ),
+                const Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: Colors.white70),
+                    child: Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Text(
+                        '© OpenStreetMap contributors',
+                        style: TextStyle(fontSize: 10),
+                      ),
+                    ),
                   ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -255,11 +207,10 @@ class _MapViewState extends State<MapView> {
           ],
         ),
         const SizedBox(height: 8),
-        if (!nativeMap)
-          const Text(
-            'Puedes explorar los puntos de ejemplo o abrir la ubicación real del lugar en Google Maps.',
-            style: TextStyle(fontSize: 12, color: muted),
-          ),
+        const Text(
+          'Mapa real con conexión a internet. Los eventos y sus coordenadas son ilustrativos.',
+          style: TextStyle(fontSize: 12, color: muted),
+        ),
         const SizedBox(height: 22),
         Text(
           '${events.length} encuentros por descubrir',
@@ -297,45 +248,4 @@ class _MapViewState extends State<MapView> {
       ],
     );
   }
-}
-
-class _CityPainter extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0xFFECEBDD);
-    c.drawRect(Offset.zero & s, p);
-    p.color = const Color(0xFFC9DEDA);
-    c.drawPath(
-      Path()
-        ..lineTo(s.width * .18, 0)
-        ..lineTo(s.width * .38, s.height)
-        ..lineTo(0, s.height)
-        ..close(),
-      p,
-    );
-    c.save();
-    c.translate(s.width * .55, s.height * .5);
-    c.rotate(-.3);
-    p
-      ..color = const Color(0xFFFCFAF3)
-      ..strokeWidth = 9;
-    for (double x = -120; x < s.width; x += 42) {
-      c.drawLine(Offset(x, -400), Offset(x, 400), p);
-    }
-    for (double y = -300; y < 400; y += 42) {
-      c.drawLine(Offset(-120, y), Offset(s.width, y), p);
-    }
-    p.color = const Color(0xFFB4C7A2);
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, 32, 32),
-        const Radius.circular(6),
-      ),
-      p,
-    );
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

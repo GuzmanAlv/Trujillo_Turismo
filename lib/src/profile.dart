@@ -124,6 +124,17 @@ class ProfileView extends StatelessWidget {
             ),
             const Divider(color: line),
             const SizedBox(height: 18),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.eco_outlined, color: terra),
+              title: const Text('Uso responsable de recursos'),
+              subtitle: const Text(
+                'La ubicación solo se consulta cuando la solicitas. Las imágenes de la demo están incluidas en la app y Mi agenda guarda tus planes sin imprimirlos.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            ),
+            const Divider(color: line),
+            const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -146,7 +157,7 @@ class ProfileView extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Prepara una propuesta para nuestra futura comunidad de organizadores.',
+                    'Solicita un espacio para compartir tus actividades culturales y turísticas.',
                     style: TextStyle(fontSize: 13, color: muted),
                   ),
                   const SizedBox(height: 12),
@@ -154,31 +165,21 @@ class ProfileView extends StatelessWidget {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => OrganizerView(state: state),
+                        builder: (_) => state.organizerApplication == null
+                            ? OrganizerApplicationView(state: state)
+                            : OrganizerDashboardView(state: state),
                       ),
                     ),
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Crear borrador de evento'),
+                    icon: const Icon(Icons.campaign_outlined),
+                    label: Text(
+                      state.organizerApplication == null
+                          ? 'Quiero ser organizador'
+                          : 'Mi espacio de organizador',
+                    ),
                   ),
                 ],
               ),
             ),
-            if (state.drafts.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              Text(
-                'Mis borradores (${state.drafts.length})',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              for (final d in state.drafts)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.edit_note, color: terra),
-                  title: Text(d['title'] as String),
-                  subtitle: const Text(
-                    'Guardado en este dispositivo · no publicado',
-                  ),
-                ),
-            ],
             const SizedBox(height: 26),
             const WovenBand(),
             const SizedBox(height: 16),
@@ -353,7 +354,7 @@ class _LoginViewState extends State<LoginView> {
                       label: 'Ilustración de la Plaza de Armas de Trujillo',
                       image: true,
                       child: Image.asset(
-                        'assets/images/trujillo-login.png',
+                        'assets/images/trujillo-login.webp',
                         height: register ? 100 : 150,
                         width: double.infinity,
                         fit: BoxFit.cover,
@@ -568,6 +569,205 @@ class _LoginViewState extends State<LoginView> {
             ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+class OrganizerApplicationView extends StatefulWidget {
+  final AppState state;
+  const OrganizerApplicationView({super.key, required this.state});
+  @override
+  State<OrganizerApplicationView> createState() =>
+      _OrganizerApplicationViewState();
+}
+
+class _OrganizerApplicationViewState extends State<OrganizerApplicationView> {
+  final form = GlobalKey<FormState>();
+  final organization = TextEditingController();
+  final contact = TextEditingController();
+  final activity = TextEditingController();
+  final evidence = TextEditingController();
+  bool accepted = false;
+
+  @override
+  void dispose() {
+    for (final c in [organization, contact, activity, evidence]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Quiero ser organizador')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const Eyebrow('Solicitud de organizador'),
+              const SizedBox(height: 10),
+              Text(
+                'Cuéntanos sobre tu actividad',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Completa estos datos para preparar tu perfil. En esta demo la solicitud queda pendiente en el teléfono; el equipo de Trama todavía no recibe ni aprueba solicitudes.',
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 24),
+              _field(
+                organization,
+                'Nombre del organizador o institución',
+                Icons.groups_outlined,
+              ),
+              _field(
+                contact,
+                'Correo o teléfono de contacto',
+                Icons.contact_mail_outlined,
+              ),
+              _field(
+                activity,
+                '¿Qué tipo de eventos organizas?',
+                Icons.event_outlined,
+                lines: 3,
+              ),
+              _field(
+                evidence,
+                'Enlace a una página o red oficial (opcional)',
+                Icons.link_outlined,
+                required: false,
+              ),
+              CheckboxListTile(
+                value: accepted,
+                onChanged: (v) => setState(() => accepted = v ?? false),
+                title: const Text(
+                  'Confirmo que puedo proporcionar datos reales y actualizados de mis eventos.',
+                ),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () async {
+                  if (!form.currentState!.validate()) return;
+                  if (!accepted) {
+                    toast(context, 'Confirma el compromiso de información.');
+                    return;
+                  }
+                  await widget.state.applyAsOrganizer({
+                    'organization': organization.text.trim(),
+                    'contact': contact.text.trim(),
+                    'activity': activity.text.trim(),
+                    'evidence': evidence.text.trim(),
+                  });
+                  if (context.mounted) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            OrganizerDashboardView(state: widget.state),
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Guardar mi solicitud'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    IconData icon, {
+    int lines = 1,
+    bool required = true,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextFormField(
+      controller: controller,
+      maxLines: lines,
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+      validator: (v) => required && (v == null || v.trim().isEmpty)
+          ? 'Completa este campo'
+          : null,
+    ),
+  );
+}
+
+class OrganizerDashboardView extends StatelessWidget {
+  final AppState state;
+  const OrganizerDashboardView({super.key, required this.state});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Mi espacio de organizador')),
+    body: ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Eyebrow('Organizador'),
+          const SizedBox(height: 8),
+          Text(
+            state.organizerApplication?['organization'] as String? ??
+                'Mi organización',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          const Chip(
+            label: Text('Solicitud pendiente de revisión'),
+            avatar: Icon(Icons.hourglass_top_outlined, size: 18),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Puedes preparar eventos como borradores. Aún no se publican en el catálogo ni se envían al equipo de Trama.',
+            style: TextStyle(color: muted),
+          ),
+          const SizedBox(height: 22),
+          FilledButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => OrganizerView(state: state),
+              ),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Crear borrador de evento'),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            'Mis publicaciones (${state.drafts.length})',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Por ahora solo hay borradores locales.',
+            style: TextStyle(color: muted),
+          ),
+          if (state.drafts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: Text('Todavía no has preparado un evento.'),
+            ),
+          for (final d in state.drafts)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.edit_note, color: terra),
+                title: Text(d['title'] as String? ?? 'Evento sin título'),
+                subtitle: Text(
+                  '${d['category'] ?? 'Evento'} · Borrador sin publicar',
+                ),
+              ),
+            ),
+        ],
       ),
     ),
   );

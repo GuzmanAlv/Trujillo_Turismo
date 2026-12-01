@@ -44,6 +44,8 @@ dependencies:
   cloud_firestore: ^7.0.0
   timezone: ^0.10.1
   flutter_local_notifications: 19.5.0
+  flutter_map: 8.3.2
+  latlong2: 0.9.1
 
 dev_dependencies:
   flutter_test:
@@ -67,7 +69,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/images/trujillo-login.png
+    - assets/images/trujillo-login.webp
     - assets/images/events/
 
   # To add assets to your application, add an assets section, like this:

@@ -38,6 +38,7 @@ class CulturalEvent {
       source,
       sourceUrl;
   final String? imageAsset;
+  final DateTime? updatedAt;
   final DateTime start;
   final double latitude, longitude, price;
   final int art;
@@ -56,6 +57,7 @@ class CulturalEvent {
     this.imageAsset,
     this.source = 'Agenda de muestra',
     this.sourceUrl = '',
+    this.updatedAt,
   });
   String get priceLabel =>
       price == 0 ? 'Ingreso libre' : 'S/ ${price.toStringAsFixed(0)}';
@@ -85,6 +87,9 @@ class CulturalEvent {
         imageAsset: j['imageAsset'] as String?,
         source: j['source'] as String? ?? 'Organizador',
         sourceUrl: j['sourceUrl'] as String? ?? '',
+        updatedAt: DateTime.tryParse(
+          j['updatedAt'] as String? ?? '',
+        )?.toLocal(),
       );
 }
 
@@ -327,24 +332,42 @@ List<CulturalEvent> demoEvents(DateTime anchor) {
     ],
   ];
   final descriptions = <String, String>{
-    "marinera": "Exhibición de marinera norteña con parejas invitadas y una breve introducción a sus pasos, vestuario y pañuelos. Una propuesta abierta para disfrutar en familia.",
-    "jazz": "Una sesión íntima de saxofón, contrabajo y batería al atardecer. El programa de muestra combina estándares de jazz con ritmos de la costa peruana.",
-    "barro": "Acércate al proceso de modelado de una pieza de cerámica: preparación del barro, formas y acabados inspirados en la tradición del norte. Incluye una demostración artesanal.",
-    "sabores": "Recorre una feria de cocina norteña con propuestas de arroz con pato, shámbar y sabores del litoral. El precio de muestra corresponde al acceso; las degustaciones se presentan por separado.",
-    "teatro": "Una puesta en escena sobre los recuerdos y encuentros de un barrio trujillano. El recorrido teatral combina música, personajes y una conversación final con el elenco.",
-    "chan": "Recorrido interpretativo por la arquitectura de adobe y los relieves del mundo Chimú. Lleva agua, sombrero y calzado cómodo para una visita diurna.",
-    "musica": "Un encuentro al aire libre con guitarra, cajón y repertorio de la costa norte. Una tarde para escuchar nuevas voces y compartir música en la plazuela.",
-    "danza": "Taller introductorio de marinera para practicar postura, coordinación y pasos básicos. No necesitas experiencia previa; se recomienda ropa cómoda y un pañuelo.",
-    "acuarela": "Pinta una escena del centro histórico mientras aprendes a mezclar colores y trabajar transparencias. La propuesta incluye papel, pinceles y materiales de práctica.",
-    "ceviche": "Demostración participativa de preparación y presentación de ceviche, con ingredientes del litoral peruano. Aprende sobre cortes, equilibrio de sabores y acompañamientos.",
-    "titeres": "Una función de títeres con personajes hechos a mano y pequeñas aventuras para público familiar. Al terminar, descubre cómo cobran vida detrás del teatrín.",
-    "balcones": "Caminata para reconocer balcones, fachadas y detalles de las casonas del centro histórico. Incluye paradas para observar y fotografiar la arquitectura desde la vía pública.",
-    "fotografia": "Exposición de fotografía sobre el mar, los oficios y la vida cotidiana del norte. Recorre la muestra y conversa sobre las historias que hay detrás de cada imagen.",
-    "cajon": "Explora los golpes básicos del cajón peruano y practica patrones en grupo. Una sesión de iniciación centrada en escuchar, coordinar y crear ritmo juntos.",
-    "pan": "Taller de amasado y horneado inspirado en la panadería tradicional del norte. Conoce los ingredientes, los tiempos de reposo y los gestos de un oficio cotidiano.",
-    "huacas": "Visita interpretativa dedicada a los murales, colores y expresiones del mundo Moche. Se propone una observación respetuosa del patrimonio y de sus espacios protegidos.",
-    "impro": "El público propone situaciones y el elenco las transforma en escenas improvisadas. Una noche de humor y creatividad donde cada historia se construye en el momento.",
-    "festejo": "Presentación de festejo y percusión afroperuana con una breve introducción participativa al ritmo. Un encuentro para celebrar movimiento, música y memoria cultural.",
+    "marinera":
+        "Exhibición de marinera norteña con parejas invitadas y una breve introducción a sus pasos, vestuario y pañuelos. Una propuesta abierta para disfrutar en familia.",
+    "jazz":
+        "Una sesión íntima de saxofón, contrabajo y batería al atardecer. El programa de muestra combina estándares de jazz con ritmos de la costa peruana.",
+    "barro":
+        "Acércate al proceso de modelado de una pieza de cerámica: preparación del barro, formas y acabados inspirados en la tradición del norte. Incluye una demostración artesanal.",
+    "sabores":
+        "Recorre una feria de cocina norteña con propuestas de arroz con pato, shámbar y sabores del litoral. El precio de muestra corresponde al acceso; las degustaciones se presentan por separado.",
+    "teatro":
+        "Una puesta en escena sobre los recuerdos y encuentros de un barrio trujillano. El recorrido teatral combina música, personajes y una conversación final con el elenco.",
+    "chan":
+        "Recorrido interpretativo por la arquitectura de adobe y los relieves del mundo Chimú. Lleva agua, sombrero y calzado cómodo para una visita diurna.",
+    "musica":
+        "Un encuentro al aire libre con guitarra, cajón y repertorio de la costa norte. Una tarde para escuchar nuevas voces y compartir música en la plazuela.",
+    "danza":
+        "Taller introductorio de marinera para practicar postura, coordinación y pasos básicos. No necesitas experiencia previa; se recomienda ropa cómoda y un pañuelo.",
+    "acuarela":
+        "Pinta una escena del centro histórico mientras aprendes a mezclar colores y trabajar transparencias. La propuesta incluye papel, pinceles y materiales de práctica.",
+    "ceviche":
+        "Demostración participativa de preparación y presentación de ceviche, con ingredientes del litoral peruano. Aprende sobre cortes, equilibrio de sabores y acompañamientos.",
+    "titeres":
+        "Una función de títeres con personajes hechos a mano y pequeñas aventuras para público familiar. Al terminar, descubre cómo cobran vida detrás del teatrín.",
+    "balcones":
+        "Caminata para reconocer balcones, fachadas y detalles de las casonas del centro histórico. Incluye paradas para observar y fotografiar la arquitectura desde la vía pública.",
+    "fotografia":
+        "Exposición de fotografía sobre el mar, los oficios y la vida cotidiana del norte. Recorre la muestra y conversa sobre las historias que hay detrás de cada imagen.",
+    "cajon":
+        "Explora los golpes básicos del cajón peruano y practica patrones en grupo. Una sesión de iniciación centrada en escuchar, coordinar y crear ritmo juntos.",
+    "pan":
+        "Taller de amasado y horneado inspirado en la panadería tradicional del norte. Conoce los ingredientes, los tiempos de reposo y los gestos de un oficio cotidiano.",
+    "huacas":
+        "Visita interpretativa dedicada a los murales, colores y expresiones del mundo Moche. Se propone una observación respetuosa del patrimonio y de sus espacios protegidos.",
+    "impro":
+        "El público propone situaciones y el elenco las transforma en escenas improvisadas. Una noche de humor y creatividad donde cada historia se construye en el momento.",
+    "festejo":
+        "Presentación de festejo y percusión afroperuana con una breve introducción participativa al ritmo. Un encuentro para celebrar movimiento, música y memoria cultural.",
   };
   return rows
       .map(
@@ -359,7 +382,7 @@ List<CulturalEvent> demoEvents(DateTime anchor) {
           latitude: r[8] as double,
           longitude: r[9] as double,
           art: r[10] as int,
-          imageAsset: 'assets/images/events/${r[0]}.png',
+          imageAsset: 'assets/images/events/${r[0]}.webp',
           description:
               '${descriptions[r[0]]}\n\nEvento ficticio creado para explorar la aplicación. La fecha, el organizador, el precio y el programa son ilustrativos; no constituyen una convocatoria real. Imagen ilustrativa generada para la demo.',
         ),
@@ -372,6 +395,8 @@ List<CulturalEvent> filterEvents(
   String query = '',
   String? category,
   bool freeOnly = false,
+  double? maxPrice,
+  String? area,
   DateTime? day,
   Set<String> interests = const {},
   Set<String> liked = const {},
@@ -403,9 +428,12 @@ List<CulturalEvent> filterEvents(
         (e) =>
             (category == null || e.category == category) &&
             (!freeOnly || e.price == 0) &&
+            (maxPrice == null || e.price <= maxPrice) &&
+            (area == null || normalize(e.venue).contains(normalize(area))) &&
             (day == null || sameDay(e.start, day)) &&
-            normalize('${e.title} ${e.venue} ${e.category}')
-                .contains(normalize(query.trim())) &&
+            normalize(
+              '${e.title} ${e.venue} ${e.category}',
+            ).contains(normalize(query.trim())) &&
             (radius == null ||
                 lat == null ||
                 lng == null ||
