@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import 'design.dart';
 import 'event.dart';
 import 'state.dart';
 import 'map_view.dart';
 import 'profile.dart';
+import 'access.dart';
 
 void toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(
@@ -30,7 +32,10 @@ class TramaApp extends StatelessWidget {
     title: 'Trama · Cultura que conecta',
     debugShowCheckedModeBanner: false,
     theme: tramaTheme(),
-    home: HomeShell(state: state),
+    home: AccessGate(
+      state: state,
+      builder: () => HomeShell(state: state),
+    ),
   );
 }
 
@@ -55,13 +60,13 @@ class _HomeShellState extends State<HomeShell> {
             child: SafeArea(
               child: Column(
                 children: [
-                    if (state.demoCatalog)
+                  if (state.demoCatalog)
                     Container(
                       width: double.infinity,
                       color: const Color(0xFFF0EBDF),
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: const Text(
-                        'MODO DEMO  ·  Eventos ilustrativos',
+                        'EVENTOS DE FLYERS  ·  Eventos ilustrativos',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
@@ -147,7 +152,10 @@ class DiscoverView extends StatefulWidget {
 class _DiscoverViewState extends State<DiscoverView> {
   String query = '';
   String? category;
+  String? area;
+  double? maxPrice;
   bool free = false, upcoming = true;
+  bool nearOnly = false;
   DateTime? date;
   final search = TextEditingController();
   @override
@@ -166,9 +174,14 @@ class _DiscoverViewState extends State<DiscoverView> {
       query: query,
       category: category,
       freeOnly: free,
+      maxPrice: maxPrice,
+      area: area,
       day: date,
-      interests: s.interests,
-      liked: s.liked,
+      lat: nearOnly ? s.latitude : null,
+      lng: nearOnly ? s.longitude : null,
+      radius: nearOnly ? 5 : null,
+      interests: s.loggedIn ? s.interests : <String>{},
+      liked: s.loggedIn ? s.liked : <String>{},
     );
     return RefreshIndicator(
       onRefresh: () async {
@@ -190,94 +203,103 @@ class _DiscoverViewState extends State<DiscoverView> {
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
             sliver: SliverList.list(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gold,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: terra,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.hub_outlined,
+                          color: cream,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text(
+                          'trama',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Arial',
+                            fontSize: 29,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -1,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.location_on_outlined,
                         color: terra,
-                        borderRadius: BorderRadius.circular(11),
+                        size: 17,
                       ),
-                      child: const Icon(
-                        Icons.hub_outlined,
-                        color: cream,
-                        size: 23,
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    const Expanded(
-                      child: Text(
-                        'trama',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: 29,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -1,
-                          color: ink,
+                      const SizedBox(width: 3),
+                      const Flexible(
+                        child: Text(
+                          'Trujillo, Perú',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.location_on_outlined,
-                      color: terra,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 3),
-                    const Flexible(
-                      child: Text(
-                        'Trujillo, Perú',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 10),
+                      IconButton(
+                        onPressed: widget.onProfile,
+                        tooltip: 'Tu perfil e intereses',
+                        icon: const Icon(Icons.person_outline_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xFFE2F7F7),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton(
-                      onPressed: widget.onProfile,
-                      tooltip: 'Tu perfil e intereses',
-                      icon: const Icon(Icons.person_outline_rounded),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFECEBDD),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                const Eyebrow('La cultura vive aquí'),
-                const SizedBox(height: 10),
-                Text(
-                  'Encuentra tu\npróximo encuentro.',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Toda la cultura de Trujillo, en un solo lugar.',
-                  style: TextStyle(color: muted, fontSize: 14),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 23),
+                const Eyebrow('Descubre cerca de ti'),
+                const SizedBox(height: 8),
+                Text(
+                  '¿Qué hacemos\nhoy?',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 17),
                 TextField(
                   controller: search,
                   onChanged: (v) => setState(() => query = v),
                   decoration: InputDecoration(
-                    hintText: '¿Qué te gustaría descubrir?',
+                    hintText: 'Buscar actividades en Trujillo',
                     prefixIcon: const Icon(Icons.search_rounded, color: muted),
                     suffixIcon: IconButton(
                       tooltip: 'Filtros',
                       onPressed: showFilters,
                       icon: Badge(
-                        isLabelVisible: free || date != null,
+                        isLabelVisible:
+                            free ||
+                            date != null ||
+                            area != null ||
+                            maxPrice != null,
                         child: const Icon(Icons.tune_rounded, color: terra),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 13),
               ],
             ),
           ),
@@ -287,7 +309,54 @@ class _DiscoverViewState extends State<DiscoverView> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
-                  categoryChip('Para ti', null, Icons.auto_awesome_outlined),
+                  quickChip(
+                    'Todos',
+                    date == null && !free && !nearOnly && category == null,
+                    () {
+                      setState(() {
+                        date = null;
+                        free = false;
+                        nearOnly = false;
+                        nearOnly = false;
+                        category = null;
+                      });
+                    },
+                  ),
+                  quickChip(
+                    'Hoy',
+                    date != null && sameDay(date!, DateTime.now()),
+                    () {
+                      setState(
+                        () => date =
+                            date != null && sameDay(date!, DateTime.now())
+                            ? null
+                            : DateTime.now(),
+                      );
+                    },
+                  ),
+                  quickChip('Gratis', free, () => setState(() => free = !free)),
+                  quickChip('Cerca', nearOnly, () async {
+                    if (nearOnly) {
+                      setState(() => nearOnly = false);
+                      return;
+                    }
+                    try {
+                      await widget.state.locate();
+                      if (mounted) {
+                        setState(() => nearOnly = true);
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        toast(
+                          this.context,
+                          e is StateError
+                              ? e.message.toString()
+                              : 'No pudimos consultar tu ubicación.',
+                        );
+                      }
+                    }
+                  }),
+                  const SizedBox(width: 7),
                   for (int i = 0; i < categories.length; i++)
                     categoryChip(
                       categories[i],
@@ -299,12 +368,12 @@ class _DiscoverViewState extends State<DiscoverView> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (free || date != null)
+                  if (free || date != null || area != null || maxPrice != null)
                     Wrap(
                       spacing: 8,
                       children: [
@@ -318,14 +387,54 @@ class _DiscoverViewState extends State<DiscoverView> {
                             label: Text(shortDate(date!)),
                             onDeleted: () => setState(() => date = null),
                           ),
+                        if (area != null)
+                          InputChip(
+                            label: Text(area!),
+                            onDeleted: () => setState(() => area = null),
+                          ),
+                        if (maxPrice != null)
+                          InputChip(
+                            label: Text(
+                              'Hasta S/ ${maxPrice!.toStringAsFixed(0)}',
+                            ),
+                            onDeleted: () => setState(() => maxPrice = null),
+                          ),
                       ],
                     ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 15,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: terra,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Tu próxima salida\nempieza aquí',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.wb_sunny_rounded, color: gold, size: 42),
+                      ],
+                    ),
+                  ),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
                           category == null
-                              ? 'Hecho para tus gustos'
+                              ? 'Eventos recomendados'
                               : 'Descubre $category',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
@@ -339,7 +448,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                   const SizedBox(height: 5),
                   Text(
                     category == null
-                        ? 'Inspirado en tus intereses y lo que te gusta.'
+                        ? 'Explora actividades para compartir.'
                         : 'Conecta con nuevas experiencias.',
                     style: const TextStyle(color: muted, fontSize: 12),
                   ),
@@ -402,6 +511,22 @@ class _DiscoverViewState extends State<DiscoverView> {
       onSelected: (_) => setState(() => category = value),
     ),
   );
+  Widget quickChip(String title, bool selected, VoidCallback action) => Padding(
+    padding: const EdgeInsets.only(right: 7),
+    child: FilterChip(
+      label: Text(title),
+      selected: selected,
+      onSelected: (_) => action(),
+      selectedColor: terra,
+      checkmarkColor: Colors.white,
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : ink,
+        fontWeight: FontWeight.w700,
+      ),
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: line),
+    ),
+  );
   void showFilters() {
     showModalBottomSheet<void>(
       context: context,
@@ -459,6 +584,45 @@ class _DiscoverViewState extends State<DiscoverView> {
                   },
                 ),
                 const SizedBox(height: 16),
+                const Text('Presupuesto máximo'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final price in <double?>[null, 30, 60])
+                      ChoiceChip(
+                        label: Text(
+                          price == null ? 'Todos' : 'Hasta S/ ${price.toInt()}',
+                        ),
+                        selected: maxPrice == price,
+                        onSelected: (_) {
+                          setState(() => maxPrice = price);
+                          update(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text('Zona'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final zone in <String?>[
+                      null,
+                      'Centro',
+                      'Huanchaco',
+                      'Víctor Larco',
+                    ])
+                      ChoiceChip(
+                        label: Text(zone ?? 'Todas'),
+                        selected: area == zone,
+                        onSelected: (_) {
+                          setState(() => area = zone);
+                          update(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('Ver eventos'),
@@ -468,6 +632,8 @@ class _DiscoverViewState extends State<DiscoverView> {
                     setState(() {
                       date = null;
                       free = false;
+                      area = null;
+                      maxPrice = null;
                       category = null;
                       upcoming = true;
                       query = '';
@@ -518,7 +684,12 @@ class EventCard extends StatelessWidget {
               ),
               child: Stack(
                 children: [
-                  EventArt(kind: e.art, height: 240),
+                  EventArt(
+                    kind: e.art,
+                    height: 240,
+                    imageAsset: e.imageAsset,
+                    imageLabel: e.title.replaceAll('\n', ' '),
+                  ),
                   Positioned(
                     top: 16,
                     left: 16,
@@ -666,12 +837,22 @@ class EventCard extends StatelessWidget {
                   children: [
                     IconButton(
                       tooltip: 'Me gusta',
-                      onPressed: () => state.toggleLiked(e.id),
+                      onPressed: () async {
+                        if (await requireAccess(
+                          context,
+                          state,
+                          'dar Me gusta',
+                        )) {
+                          await state.toggleLiked(e.id);
+                        }
+                      },
                       icon: Icon(
-                        state.liked.contains(e.id)
+                        (state.loggedIn && state.liked.contains(e.id))
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: state.liked.contains(e.id) ? terra : muted,
+                        color: (state.loggedIn && state.liked.contains(e.id))
+                            ? terra
+                            : muted,
                         size: 22,
                       ),
                     ),
@@ -679,10 +860,7 @@ class EventCard extends StatelessWidget {
                       tooltip: 'Copiar evento',
                       onPressed: () async {
                         await Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                '${e.title.replaceAll('\n', ' ')}\n${shortDate(e.start)} ${hour(e.start)} · ${e.venue}\n${e.sourceUrl.isEmpty ? 'Evento ilustrativo de Trama (demo)' : e.sourceUrl}',
-                          ),
+                          ClipboardData(text: digitalEventCard(e)),
                         );
                         if (context.mounted) {
                           toast(context, 'Evento copiado para compartir.');
@@ -696,15 +874,25 @@ class EventCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     TextButton.icon(
-                      onPressed: () => state.toggleSaved(e.id),
+                      onPressed: () async {
+                        if (await requireAccess(
+                          context,
+                          state,
+                          'guardar este evento en tu agenda',
+                        )) {
+                          await state.toggleSaved(e.id);
+                        }
+                      },
                       icon: Icon(
-                        state.saved.contains(e.id)
+                        (state.loggedIn && state.saved.contains(e.id))
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
                         size: 19,
                       ),
                       label: Text(
-                        state.saved.contains(e.id) ? 'En tu agenda' : 'Guardar',
+                        (state.loggedIn && state.saved.contains(e.id))
+                            ? 'En tu agenda'
+                            : 'Guardar',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
@@ -727,6 +915,25 @@ void showEvent(BuildContext context, CulturalEvent event, AppState state) {
   );
 }
 
+Uri directionsFor(CulturalEvent event, String mode) =>
+    Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': event.approximateLocation
+          ? '${event.venue}, Trujillo, Perú'
+          : '${event.latitude},${event.longitude}',
+      'travelmode': mode,
+    });
+
+String digitalEventCard(CulturalEvent e) =>
+    '${e.title.replaceAll('\n', ' ')}\n'
+    '${shortDate(e.start)} ${hour(e.start)} h · ${e.venue}\n'
+    '${e.priceLabel}\n'
+    '${e.illustrative
+        ? 'Evento ilustrativo de Trama'
+        : e.sourceUrl.isEmpty
+        ? e.source
+        : e.sourceUrl}';
+
 class EventDetail extends StatelessWidget {
   final CulturalEvent event;
   final AppState state;
@@ -746,7 +953,12 @@ class EventDetail extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 700),
             child: ListView(
               children: [
-                EventArt(kind: e.art, height: 280),
+                EventArt(
+                  kind: e.art,
+                  height: 280,
+                  imageAsset: e.imageAsset,
+                  imageLabel: e.title.replaceAll('\n', ' '),
+                ),
                 const WovenBand(),
                 Padding(
                   padding: const EdgeInsets.all(24),
@@ -770,71 +982,78 @@ class EventDetail extends StatelessWidget {
                         '${shortDate(e.start)} de ${e.start.year} · ${hour(e.start)} h',
                       ),
                       detailRow(Icons.location_on_outlined, e.venue),
+                      if (e.approximateLocation)
+                        const Text(
+                          'Marcador aproximado: confirma la ubicación antes de salir.',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
                       detailRow(
                         Icons.confirmation_number_outlined,
                         e.priceLabel,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: digitalEventCard(e)),
+                          );
+                          if (context.mounted) {
+                            toast(
+                              context,
+                              'Ficha digital copiada para compartir.',
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.ios_share_outlined),
+                        label: const Text('Copiar ficha digital del evento'),
                       ),
                       const SizedBox(height: 18),
                       Text(e.description),
                       const SizedBox(height: 24),
                       FilledButton.icon(
-                        onPressed: () => state.toggleSaved(e.id),
+                        onPressed: () async {
+                          if (await requireAccess(
+                            context,
+                            state,
+                            'guardar este evento en tu agenda',
+                          )) {
+                            await state.toggleSaved(e.id);
+                          }
+                        },
                         icon: Icon(
-                          state.saved.contains(e.id)
+                          (state.loggedIn && state.saved.contains(e.id))
                               ? Icons.bookmark_added
                               : Icons.bookmark_add_outlined,
                         ),
                         label: Text(
-                          state.saved.contains(e.id)
+                          (state.loggedIn && state.saved.contains(e.id))
                               ? 'Quitar de mi agenda'
                               : 'Agregar a mi agenda',
                         ),
                       ),
                       const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            final ok = await state.toggleReminder(e);
-                            if (context.mounted) {
-                              toast(
-                                context,
-                                ok
-                                    ? (state.reminderIds.contains(e.id)
-                                          ? 'Recordatorio programado aproximadamente una hora antes.'
-                                          : 'Recordatorio desactivado.')
-                                    : 'Disponible en Android con notificaciones permitidas y al menos una hora de anticipación.',
-                              );
-                            }
-                          } catch (_) {
-                            if (context.mounted) {
-                              toast(
-                                context,
-                                'No se pudo programar el recordatorio.',
-                              );
-                            }
-                          }
-                        },
-                        icon: Icon(
-                          state.reminderIds.contains(e.id)
-                              ? Icons.notifications_active
-                              : Icons.notifications_none,
-                        ),
-                        label: Text(
-                          state.reminderIds.contains(e.id)
-                              ? 'Desactivar recordatorio'
-                              : 'Recordarme una hora antes',
-                        ),
+                      const Text(
+                        'Los recordatorios de tus eventos guardados se configuran en Mi perfil.',
+                        style: TextStyle(fontSize: 12, color: muted),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
-                        onPressed: () => openExternal(
-                          context,
-                          Uri.parse(
-                            'https://www.google.com/maps/dir/?api=1&destination=${e.latitude},${e.longitude}',
-                          ),
-                        ),
+                        onPressed: () =>
+                            openExternal(context, directionsFor(e, 'walking')),
                         icon: const Icon(Icons.directions_outlined),
-                        label: const Text('Cómo llegar con Google Maps'),
+                        label: const Text('Ruta a pie en Google Maps'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            openExternal(context, directionsFor(e, 'transit')),
+                        icon: const Icon(Icons.directions_bus_outlined),
+                        label: const Text('Ruta en transporte público'),
+                      ),
+                      const SizedBox(height: 5),
+                      const Text(
+                        'Las rutas dependen de la disponibilidad de Google Maps. Comprueba el recorrido antes de salir.',
+                        style: TextStyle(fontSize: 12, color: muted),
                       ),
                       const SizedBox(height: 24),
                       Container(
@@ -849,6 +1068,20 @@ class EventDetail extends StatelessWidget {
                             const Eyebrow('Información de origen', color: ink),
                             const SizedBox(height: 7),
                             Text(e.source),
+                            const SizedBox(height: 5),
+                            Text(
+                              e.illustrative
+                                  ? 'Datos ilustrativos; sin verificación de un organizador.'
+                                  : e.sourceUrl.isEmpty
+                                  ? 'No hay enlace a una publicación original. Confirma los datos y posibles cambios con el organizador.'
+                                  : e.updatedAt == null
+                                  ? 'Fecha de actualización no informada. Comprueba los datos con el organizador antes de asistir.'
+                                  : 'Actualizado el ${shortDate(e.updatedAt!)}. Comprueba los cambios con el organizador.',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: muted,
+                              ),
+                            ),
                             if (e.sourceUrl.isNotEmpty)
                               TextButton(
                                 onPressed: () => openExternal(
@@ -857,9 +1090,9 @@ class EventDetail extends StatelessWidget {
                                 ),
                                 child: const Text('Ver publicación original ↗'),
                               )
-                            else
+                            else if (e.illustrative)
                               const Text(
-                                'Contenido de demostración. No es un evento anunciado.',
+                                'Evento ficticio de muestra. No es una convocatoria real.',
                                 style: TextStyle(fontSize: 12, color: muted),
                               ),
                           ],
@@ -909,6 +1142,12 @@ class _AgendaViewState extends State<AgendaView> {
   DateTime? selected;
   @override
   Widget build(BuildContext context) {
+    if (!widget.state.loggedIn) {
+      return AccessPrompt(
+        state: widget.state,
+        action: 'organizar tu calendario y guardar tus planes',
+      );
+    }
     final saved =
         widget.state.events
             .where((e) => widget.state.saved.contains(e.id))
@@ -1077,4 +1316,3 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 }
-

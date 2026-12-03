@@ -1,12 +1,14 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 
-const ink = Color(0xFF233E37);
-const terra = Color(0xFFC15C3D);
-const cream = Color(0xFFFAF7F0);
-const muted = Color(0xFF737970);
-const gold = Color(0xFFE2B762);
-const line = Color(0xFFE8E4DA);
+const ink = Color(0xFF18306B);
+const terra = Color(0xFF225BD8);
+const cream = Color(0xFFF7F9FF);
+const muted = Color(0xFF687995);
+const gold = Color(0xFFFFDF65);
+const aqua = Color(0xFF1BB9BD);
+const line = Color(0xFFDDE5F5);
 const categoryIcons = [
   Icons.auto_awesome,
   Icons.music_note_rounded,
@@ -14,6 +16,9 @@ const categoryIcons = [
   Icons.restaurant_rounded,
   Icons.theater_comedy_outlined,
   Icons.account_balance_outlined,
+  Icons.menu_book_outlined,
+  Icons.pets_outlined,
+  Icons.sports_martial_arts_outlined,
 ];
 
 ThemeData tramaTheme() => ThemeData(
@@ -27,14 +32,14 @@ ThemeData tramaTheme() => ThemeData(
   ),
   textTheme: const TextTheme(
     headlineLarge: TextStyle(
-      fontFamily: 'Georgia',
+      fontFamily: 'Arial',
       fontSize: 38,
       fontWeight: FontWeight.w700,
       color: ink,
       height: 1.1,
     ),
     headlineMedium: TextStyle(
-      fontFamily: 'Georgia',
+      fontFamily: 'Arial',
       fontSize: 30,
       fontWeight: FontWeight.w700,
       color: ink,
@@ -70,7 +75,7 @@ ThemeData tramaTheme() => ThemeData(
   ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: cream,
-    indicatorColor: const Color(0xFFF0DDD1),
+    indicatorColor: const Color(0xFFDDE8FF),
     labelTextStyle: WidgetStateProperty.all(
       const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
     ),
@@ -126,16 +131,34 @@ class _BandPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Original vector illustrations: offline, scalable and independent of image services.
+/// Bundled event covers with an offline vector fallback for other catalogs.
 class EventArt extends StatelessWidget {
   final int kind;
   final double height;
-  const EventArt({super.key, required this.kind, this.height = 250});
+  final String? imageAsset, imageLabel;
+  const EventArt({
+    super.key,
+    required this.kind,
+    this.height = 250,
+    this.imageAsset,
+    this.imageLabel,
+  });
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: CustomPaint(painter: CulturalArtPainter(kind)),
+    child: imageAsset == null
+        ? CustomPaint(painter: CulturalArtPainter(kind))
+        : Image.asset(
+            imageAsset!,
+            height: height,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            cacheWidth: 1000,
+            semanticLabel: imageLabel,
+            errorBuilder: (_, error, stackTrace) =>
+                CustomPaint(painter: CulturalArtPainter(kind)),
+          ),
   );
 }
 

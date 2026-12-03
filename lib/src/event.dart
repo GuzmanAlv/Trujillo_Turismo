@@ -7,6 +7,9 @@ const categories = [
   'Gastronomía',
   'Teatro',
   'Patrimonio',
+  'Educación',
+  'Mascotas',
+  'Deportes',
 ];
 const months = [
   'ene',
@@ -37,9 +40,12 @@ class CulturalEvent {
       description,
       source,
       sourceUrl;
+  final String? imageAsset;
+  final DateTime? updatedAt;
   final DateTime start;
   final double latitude, longitude, price;
   final int art;
+  final bool priceKnown, illustrative, approximateLocation;
   const CulturalEvent({
     required this.id,
     required this.title,
@@ -52,11 +58,19 @@ class CulturalEvent {
     required this.longitude,
     required this.price,
     this.art = 0,
+    this.imageAsset,
     this.source = 'Agenda de muestra',
     this.sourceUrl = '',
+    this.updatedAt,
+    this.priceKnown = true,
+    this.illustrative = false,
+    this.approximateLocation = false,
   });
-  String get priceLabel =>
-      price == 0 ? 'Ingreso libre' : 'S/ ${price.toStringAsFixed(0)}';
+  String get priceLabel => !priceKnown
+      ? 'Precio no informado'
+      : price == 0
+      ? 'Ingreso libre'
+      : 'S/ ${price.toStringAsFixed(0)}';
   double distanceFrom(double lat, double lng) {
     const r = pi / 180;
     final a =
@@ -80,8 +94,14 @@ class CulturalEvent {
         longitude: (j['longitude'] as num).toDouble(),
         price: (j['price'] as num).toDouble(),
         art: (j['art'] as num?)?.toInt() ?? 0,
+        imageAsset: j['imageAsset'] as String?,
         source: j['source'] as String? ?? 'Organizador',
         sourceUrl: j['sourceUrl'] as String? ?? '',
+        updatedAt: DateTime.tryParse(
+          j['updatedAt'] as String? ?? '',
+        )?.toLocal(),
+        priceKnown: j['priceKnown'] as bool? ?? true,
+        approximateLocation: j['approximateLocation'] as bool? ?? false,
       );
 }
 
@@ -192,7 +212,175 @@ List<CulturalEvent> demoEvents(DateTime anchor) {
       -79.0293,
       0,
     ],
+    [
+      "acuarela",
+      "Trujillo en\nacuarelas",
+      "Arte",
+      "Casa de la Emancipación · Centro",
+      "Atelier de la Ciudad",
+      4,
+      10,
+      35,
+      -8.1099,
+      -79.0264,
+      2,
+    ],
+    [
+      "ceviche",
+      "Ceviche con\nsabor a mar",
+      "Gastronomía",
+      "Huanchaco · Taller de cocina",
+      "Cocina del Pacífico",
+      6,
+      13,
+      45,
+      -8.0805,
+      -79.1204,
+      3,
+    ],
+    [
+      "titeres",
+      "Pequeñas historias,\ngrandes aventuras",
+      "Teatro",
+      "Casa de la Identidad · Centro",
+      "La Maleta de los Títeres",
+      7,
+      11,
+      0,
+      -8.1123,
+      -79.0293,
+      4,
+    ],
+    [
+      "balcones",
+      "Entre balcones\ny casonas",
+      "Patrimonio",
+      "Plaza de Armas · Punto de encuentro",
+      "Caminantes del Centro",
+      9,
+      9,
+      0,
+      -8.1116,
+      -79.0287,
+      5,
+    ],
+    [
+      "fotografia",
+      "Miradas de\nla costa norte",
+      "Arte",
+      "Casa de la Identidad · Centro",
+      "Colectivo Enfoque Norte",
+      11,
+      17,
+      0,
+      -8.1123,
+      -79.0293,
+      2,
+    ],
+    [
+      "cajon",
+      "El pulso\ndel cajón",
+      "Música",
+      "Centro cultural · Víctor Larco",
+      "Ritmo y Madera",
+      12,
+      16,
+      20,
+      -8.1324,
+      -79.0454,
+      1,
+    ],
+    [
+      "pan",
+      "Pan, tradición\ny manos a la masa",
+      "Gastronomía",
+      "Taller gastronómico · Centro",
+      "Horno de Barrio",
+      14,
+      10,
+      30,
+      -8.1088,
+      -79.0274,
+      3,
+    ],
+    [
+      "huacas",
+      "Colores de\nla cultura Moche",
+      "Patrimonio",
+      "Huaca de la Luna · Moche",
+      "Rutas de la Memoria",
+      16,
+      9,
+      25,
+      -8.1355,
+      -78.9908,
+      5,
+    ],
+    [
+      "impro",
+      "Una noche\nsin guion",
+      "Teatro",
+      "Sala cultural · Centro histórico",
+      "Impro Norte",
+      19,
+      20,
+      18,
+      -8.1109,
+      -79.0302,
+      4,
+    ],
+    [
+      "festejo",
+      "Ritmo que\nse celebra",
+      "Danza",
+      "Patio cultural · Centro",
+      "Movimiento y Raíz",
+      22,
+      18,
+      0,
+      -8.1054,
+      -79.0241,
+      0,
+    ],
   ];
+  final descriptions = <String, String>{
+    "marinera":
+        "Exhibición de marinera norteña con parejas invitadas y una breve introducción a sus pasos, vestuario y pañuelos. Una propuesta abierta para disfrutar en familia.",
+    "jazz":
+        "Una sesión íntima de saxofón, contrabajo y batería al atardecer. El programa de muestra combina estándares de jazz con ritmos de la costa peruana.",
+    "barro":
+        "Acércate al proceso de modelado de una pieza de cerámica: preparación del barro, formas y acabados inspirados en la tradición del norte. Incluye una demostración artesanal.",
+    "sabores":
+        "Recorre una feria de cocina norteña con propuestas de arroz con pato, shámbar y sabores del litoral. El precio de muestra corresponde al acceso; las degustaciones se presentan por separado.",
+    "teatro":
+        "Una puesta en escena sobre los recuerdos y encuentros de un barrio trujillano. El recorrido teatral combina música, personajes y una conversación final con el elenco.",
+    "chan":
+        "Recorrido interpretativo por la arquitectura de adobe y los relieves del mundo Chimú. Lleva agua, sombrero y calzado cómodo para una visita diurna.",
+    "musica":
+        "Un encuentro al aire libre con guitarra, cajón y repertorio de la costa norte. Una tarde para escuchar nuevas voces y compartir música en la plazuela.",
+    "danza":
+        "Taller introductorio de marinera para practicar postura, coordinación y pasos básicos. No necesitas experiencia previa; se recomienda ropa cómoda y un pañuelo.",
+    "acuarela":
+        "Pinta una escena del centro histórico mientras aprendes a mezclar colores y trabajar transparencias. La propuesta incluye papel, pinceles y materiales de práctica.",
+    "ceviche":
+        "Demostración participativa de preparación y presentación de ceviche, con ingredientes del litoral peruano. Aprende sobre cortes, equilibrio de sabores y acompañamientos.",
+    "titeres":
+        "Una función de títeres con personajes hechos a mano y pequeñas aventuras para público familiar. Al terminar, descubre cómo cobran vida detrás del teatrín.",
+    "balcones":
+        "Caminata para reconocer balcones, fachadas y detalles de las casonas del centro histórico. Incluye paradas para observar y fotografiar la arquitectura desde la vía pública.",
+    "fotografia":
+        "Exposición de fotografía sobre el mar, los oficios y la vida cotidiana del norte. Recorre la muestra y conversa sobre las historias que hay detrás de cada imagen.",
+    "cajon":
+        "Explora los golpes básicos del cajón peruano y practica patrones en grupo. Una sesión de iniciación centrada en escuchar, coordinar y crear ritmo juntos.",
+    "pan":
+        "Taller de amasado y horneado inspirado en la panadería tradicional del norte. Conoce los ingredientes, los tiempos de reposo y los gestos de un oficio cotidiano.",
+    "huacas":
+        "Visita interpretativa dedicada a los murales, colores y expresiones del mundo Moche. Se propone una observación respetuosa del patrimonio y de sus espacios protegidos.",
+    "impro":
+        "El público propone situaciones y el elenco las transforma en escenas improvisadas. Una noche de humor y creatividad donde cada historia se construye en el momento.",
+    "festejo":
+        "Presentación de festejo y percusión afroperuana con una breve introducción participativa al ritmo. Un encuentro para celebrar movimiento, música y memoria cultural.",
+  };
   return rows
       .map(
         (r) => CulturalEvent(
@@ -203,21 +391,118 @@ List<CulturalEvent> demoEvents(DateTime anchor) {
           organizer: r[4] as String,
           start: day.add(Duration(days: r[5] as int, hours: r[6] as int)),
           price: (r[7] as num).toDouble(),
+          illustrative: true,
           latitude: r[8] as double,
           longitude: r[9] as double,
           art: r[10] as int,
+          imageAsset: 'assets/images/events/${r[0]}.webp',
           description:
-              'Un encuentro para disfrutar y compartir la cultura de nuestra ciudad. Descubre nuevas expresiones, conecta con la comunidad y vive Trujillo a tu manera.\n\nEvento ficticio creado para explorar la aplicación. La fecha, el organizador, el precio y el programa son ilustrativos; no constituyen una convocatoria real.',
+              '${descriptions[r[0]]}\n\nEvento ficticio creado para explorar la aplicación. La fecha, el organizador, el precio y el programa son ilustrativos; no constituyen una convocatoria real. Imagen ilustrativa generada para esta muestra.',
         ),
       )
       .toList();
 }
+
+List<CulturalEvent> flyerEvents() => [
+  CulturalEvent(
+    id: 'clausura-lectura-2026',
+    title: 'Clausura de Talleres de Lectura',
+    category: 'Educación',
+    venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 2.º piso',
+    organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
+    description:
+        'Clausura de los talleres de Aprendiendo a leer, Comprensión lectora y Oratoria. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 5, 9),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/clausura-lectura-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'clausura-musica-2026',
+    title: 'Clausura del Taller de Música',
+    category: 'Música',
+    venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 3.er piso',
+    organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
+    description:
+        'Presentación de clausura del Taller de Música. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 4, 19, 30),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/clausura-musica-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'adiestramiento-canino-2026',
+    title: 'Taller de Adiestramiento Canino',
+    category: 'Mascotas',
+    venue: 'Parque Divino Maestro · Trujillo',
+    organizer: 'Municipalidad Provincial de Trujillo',
+    description:
+        'Taller de adiestramiento canino anunciado para el viernes 4 de diciembre a las 3:00 p. m. El flyer no indica precio, requisitos ni dirección precisa del parque.',
+    start: DateTime(2026, 12, 4, 15),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/adiestramiento-canino-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'ceramica-cultural-2026',
+    title: 'Diseño e Innovación en Cerámica con Identidad Cultural',
+    category: 'Arte',
+    venue: 'CECAT Trujillo · Centro de Capacitación Técnica e Innovación',
+    organizer: 'Subgerencia de Desarrollo Empresarial y Turismo · MPT',
+    description:
+        'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido. Precio no informado.',
+    start: DateTime(2026, 12, 7, 9),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/ceramica-cultural-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'festival-karate-2026',
+    title: 'Festival Municipal de Karate 2026',
+    category: 'Deportes',
+    venue: 'Piscina Gildemeister · Trujillo',
+    organizer: 'Subgerencia de Juventud y Deportes · MPT',
+    description:
+        'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 5, 8),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/festival-karate-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+];
 
 List<CulturalEvent> filterEvents(
   List<CulturalEvent> events, {
   String query = '',
   String? category,
   bool freeOnly = false,
+  double? maxPrice,
+  String? area,
   DateTime? day,
   Set<String> interests = const {},
   Set<String> liked = const {},
@@ -248,7 +533,9 @@ List<CulturalEvent> filterEvents(
       .where(
         (e) =>
             (category == null || e.category == category) &&
-            (!freeOnly || e.price == 0) &&
+            (!freeOnly || (e.priceKnown && e.price == 0)) &&
+            (maxPrice == null || (e.priceKnown && e.price <= maxPrice)) &&
+            (area == null || normalize(e.venue).contains(normalize(area))) &&
             (day == null || sameDay(e.start, day)) &&
             normalize(
               '${e.title} ${e.venue} ${e.category}',
@@ -263,6 +550,9 @@ List<CulturalEvent> filterEvents(
       (interests.contains(e.category) ? 2 : 0) +
       (likedCategories.contains(e.category) ? 1 : 0);
   result.sort((a, b) {
+    if (a.illustrative != b.illustrative) {
+      return a.illustrative ? 1 : -1;
+    }
     final rank = score(b).compareTo(score(a));
     return rank != 0 ? rank : a.start.compareTo(b.start);
   });

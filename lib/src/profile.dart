@@ -1,188 +1,488 @@
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+
 import 'app.dart';
 import 'design.dart';
 import 'event.dart';
 import 'state.dart';
+import 'access.dart';
+
+class _AvatarOption {
+  final String id, label;
+  const _AvatarOption(this.id, this.label);
+
+  String get asset => 'assets/images/avatars/$id.webp';
+}
+
+const _avatarOptions = [
+  _AvatarOption('chica-rizos', 'Rizos'),
+  _AvatarOption('chico-sonrisa', 'Sonrisa'),
+  _AvatarOption('chica-lentes', 'Lentes'),
+  _AvatarOption('chico-barba', 'Barba'),
+  _AvatarOption('chica-mono', 'Moño'),
+  _AvatarOption('chico-ondas', 'Ondas'),
+];
+
+Widget _profileImage(AppState state, {double radius = 30}) {
+  final option = _avatarOptions
+      .where((a) => a.id == state.profileAvatarId)
+      .firstOrNull;
+  final path = state.profilePhotoPath;
+  final photo = path != null && File(path).existsSync()
+      ? FileImage(File(path))
+      : null;
+  final ImageProvider? image =
+      photo ?? (option == null ? null : AssetImage(option.asset));
+  final initial = (state.name?.trim().isNotEmpty ?? false)
+      ? state.name!.trim().characters.first.toUpperCase()
+      : 'T';
+  return CircleAvatar(
+    radius: radius,
+    backgroundColor: gold,
+    backgroundImage: image,
+    child: image == null
+        ? Text(
+            initial,
+            style: TextStyle(
+              color: ink,
+              fontSize: radius,
+              fontWeight: FontWeight.bold,
+            ),
+          )
+        : null,
+  );
+}
+
+Future<void> _chooseProfileImage(BuildContext context, AppState state) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Tu imagen de perfil',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Elige una foto o un avatar inspirado en Trujillo.',
+              style: TextStyle(color: muted),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _pickProfilePhoto(context, state);
+                },
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Elegir foto de galería'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Avatares',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 3,
+              childAspectRatio: 1.05,
+              children: [
+                for (final avatar in _avatarOptions)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      final oldPath = state.profilePhotoPath;
+                      await state.setProfileAvatar(avatar.id);
+                      await _removeOldPhoto(oldPath);
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundImage: AssetImage(avatar.asset),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          avatar.label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            Center(
+              child: TextButton(
+                onPressed: () async {
+                  Navigator.pop(sheetContext);
+                  final oldPath = state.profilePhotoPath;
+                  await state.setProfileAvatar(null);
+                  await _removeOldPhoto(oldPath);
+                },
+                child: const Text('Usar mi inicial'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _pickProfilePhoto(BuildContext context, AppState state) async {
+  try {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 640,
+      maxHeight: 640,
+      imageQuality: 80,
+      requestFullMetadata: false,
+    );
+    if (picked == null) return;
+    final directory = await getApplicationSupportDirectory();
+    final account = sha256
+        .convert((state.email ?? 'local').codeUnits)
+        .toString()
+        .substring(0, 12);
+    final extension = picked.path.split('.').last.toLowerCase();
+    final safeExtension = {'jpg', 'jpeg', 'png', 'webp'}.contains(extension)
+        ? extension
+        : 'jpg';
+    final destination = File(
+      '${directory.path}${Platform.pathSeparator}profile_${account}_${DateTime.now().microsecondsSinceEpoch}.$safeExtension',
+    );
+    await destination.writeAsBytes(await picked.readAsBytes());
+    final oldPath = state.profilePhotoPath;
+    await state.setProfilePhoto(destination.path);
+    await _removeOldPhoto(oldPath);
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar la foto. Inténtalo de nuevo.'),
+        ),
+      );
+    }
+  }
+}
+
+Future<void> _removeOldPhoto(String? path) async {
+  if (path == null) {
+    return;
+  }
+  final directory = await getApplicationSupportDirectory();
+  if (!path.startsWith('${directory.path}${Platform.pathSeparator}profile_')) {
+    return;
+  }
+  final file = File(path);
+  if (await file.exists()) {
+    await file.delete();
+  }
+}
 
 class ProfileView extends StatelessWidget {
   final AppState state;
   const ProfileView({super.key, required this.state});
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      const Eyebrow('Tu propia forma de vivir Trujillo'),
-      const SizedBox(height: 10),
-      Text(
-        'Este es tu espacio',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 24),
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: ink,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => !state.loggedIn
+      ? AccessPrompt(state: state, action: 'personalizar tu perfil e intereses')
+      : ListView(
+          padding: const EdgeInsets.all(24),
           children: [
-            const CircleAvatar(
-              radius: 27,
-              backgroundColor: gold,
-              child: Icon(Icons.person_outline, size: 30, color: ink),
+            const Eyebrow('Tu propia forma de vivir Trujillo'),
+            const SizedBox(height: 10),
+            Text(
+              'Este es tu espacio',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: ink,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Tooltip(
+                        message: 'Cambiar foto o avatar',
+                        child: InkWell(
+                          key: const Key('profile-avatar-button'),
+                          onTap: () => _chooseProfileImage(context, state),
+                          customBorder: const CircleBorder(),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              _profileImage(state),
+                              Positioned(
+                                right: -3,
+                                bottom: -3,
+                                child: CircleAvatar(
+                                  radius: 11,
+                                  backgroundColor: cream,
+                                  child: Icon(
+                                    Icons.edit_rounded,
+                                    size: 13,
+                                    color: ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => _chooseProfileImage(context, state),
+                          style: TextButton.styleFrom(foregroundColor: cream),
+                          child: const Text('Cambiar foto o avatar'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    state.loggedIn
+                        ? 'Hola, ${state.name}'
+                        : 'La cultura también es tuya.',
+                    style: const TextStyle(
+                      fontFamily: 'Georgia',
+                      color: cream,
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    state.loggedIn
+                        ? '${state.saved.length} planes guardados · ${state.interests.length} intereses'
+                        : 'Descubre, guarda y haz espacio para lo que te mueve.',
+                    style: const TextStyle(
+                      color: Color(0xFFCDD8CB),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (!state.loggedIn)
+                    FilledButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => LoginView(state: state),
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cream,
+                        foregroundColor: ink,
+                      ),
+                      child: const Text('Entrar a mi espacio'),
+                    )
+                  else
+                    TextButton(
+                      onPressed: state.signOut,
+                      style: TextButton.styleFrom(foregroundColor: cream),
+                      child: const Text('Cerrar sesión'),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'Lo que te mueve',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Elige tus intereses. Tu feed se adapta a ti.',
+              style: TextStyle(color: muted),
             ),
             const SizedBox(height: 16),
-            Text(
-              state.loggedIn
-                  ? 'Hola, ${state.name}'
-                  : 'La cultura también es tuya.',
-              style: const TextStyle(
-                fontFamily: 'Georgia',
-                color: cream,
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              state.loggedIn
-                  ? '${state.saved.length} planes guardados · ${state.interests.length} intereses'
-                  : 'Descubre, guarda y haz espacio para lo que te mueve.',
-              style: const TextStyle(color: Color(0xFFCDD8CB), fontSize: 13),
-            ),
-            const SizedBox(height: 18),
-            if (!state.loggedIn)
-              FilledButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => LoginView(state: state),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (int i = 0; i < categories.length; i++)
+                  FilterChip(
+                    label: Text(categories[i]),
+                    avatar: Icon(categoryIcons[i], size: 18),
+                    selected: state.interests.contains(categories[i]),
+                    onSelected: (_) => state.toggleInterest(categories[i]),
                   ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: cream,
-                  foregroundColor: ink,
-                ),
-                child: const Text('Entrar a mi espacio'),
-              )
-            else
-              TextButton(
-                onPressed: state.signOut,
-                style: TextButton.styleFrom(foregroundColor: cream),
-                child: const Text('Cerrar sesión'),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 28),
-      Text('Lo que te mueve', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      const Text(
-        'Elige tus intereses. Tu feed se adapta a ti.',
-        style: TextStyle(color: muted),
-      ),
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (int i = 0; i < categories.length; i++)
-            FilterChip(
-              label: Text(categories[i]),
-              avatar: Icon(categoryIcons[i], size: 18),
-              selected: state.interests.contains(categories[i]),
-              onSelected: (_) => state.toggleInterest(categories[i]),
+              ],
             ),
-        ],
-      ),
-      const SizedBox(height: 28),
-      const Divider(color: line),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text(
-          'Avisos de eventos cercanos',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: const Text(
-          'En Android, al consultar tu ubicación en la app. No rastrea en segundo plano.',
-          style: TextStyle(fontSize: 12, color: muted),
-        ),
-        value: state.nearbyEnabled,
-        onChanged: state.setNearby,
-      ),
-      const Divider(color: line),
-      const SizedBox(height: 18),
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF2E5D9),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Eyebrow('Para quienes crean cultura'),
-            const SizedBox(height: 10),
+            const SizedBox(height: 28),
+            const Divider(color: line),
+            const SizedBox(height: 18),
+            Text(
+              'Recordatorios de Mi agenda',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
             const Text(
-              'Tu evento merece\nencontrar a su gente.',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: ink,
+              'Elige cuándo quieres recibir avisos de los eventos que guardes.',
+              style: TextStyle(color: muted),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Un día antes',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Para organizar tu visita con tiempo.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              value: state.dayRemindersEnabled,
+              onChanged: (enabled) async {
+                final ok = await state.setReminderPreference(
+                  dayBefore: true,
+                  enabled: enabled,
+                );
+                if (!ok && context.mounted) {
+                  toast(
+                    context,
+                    'Activa las notificaciones de Trama en Android.',
+                  );
+                }
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Una hora antes',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Para recordar que tu evento está por empezar.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              value: state.hourRemindersEnabled,
+              onChanged: (enabled) async {
+                final ok = await state.setReminderPreference(
+                  dayBefore: false,
+                  enabled: enabled,
+                );
+                if (!ok && context.mounted) {
+                  toast(
+                    context,
+                    'Activa las notificaciones de Trama en Android.',
+                  );
+                }
+              },
+            ),
+            const Divider(color: line),
+            const SizedBox(height: 18),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.eco_outlined, color: terra),
+              title: const Text('Uso responsable de recursos'),
+              subtitle: const Text(
+                'La ubicación solo se consulta cuando la solicitas. Las imágenes están incluidas en la app y Mi agenda guarda tus planes sin imprimirlos.',
+                style: TextStyle(fontSize: 12, color: muted),
               ),
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'Prepara una propuesta para nuestra futura comunidad de organizadores.',
-              style: TextStyle(fontSize: 13, color: muted),
+            const Divider(color: line),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2F7F7),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('Para quienes crean cultura'),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Tu evento merece\nencontrar a su gente.',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Solicita un espacio para compartir tus actividades culturales y turísticas.',
+                    style: TextStyle(fontSize: 13, color: muted),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => state.organizerApplication == null
+                            ? OrganizerApplicationView(state: state)
+                            : OrganizerDashboardView(state: state),
+                      ),
+                    ),
+                    icon: const Icon(Icons.campaign_outlined),
+                    label: Text(
+                      state.organizerApplication == null
+                          ? 'Quiero ser organizador'
+                          : 'Mi espacio de organizador',
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => OrganizerView(state: state),
+            const SizedBox(height: 26),
+            const WovenBand(),
+            if (AppState.mapsEnabled)
+              Center(
+                child: TextButton(
+                  onPressed: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Trama',
+                  ),
+                  child: const Text('Licencias'),
                 ),
               ),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Crear borrador de evento'),
+            const SizedBox(height: 16),
+            const Center(
+              child: Text(
+                'TRAMA  /  TRUJILLO, PERÚ',
+                style: TextStyle(color: muted, fontSize: 10, letterSpacing: 2),
+              ),
             ),
           ],
-        ),
-      ),
-      if (state.drafts.isNotEmpty) ...[
-        const SizedBox(height: 22),
-        Text(
-          'Mis borradores (${state.drafts.length})',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        for (final d in state.drafts)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.edit_note, color: terra),
-            title: Text(d['title'] as String),
-            subtitle: const Text('Guardado en este dispositivo · no publicado'),
-          ),
-      ],
-      const SizedBox(height: 26),
-      const WovenBand(),
-      const SizedBox(height: 16),
-      const Center(
-        child: Text(
-          'TRAMA  /  TRUJILLO, PERÚ',
-          style: TextStyle(color: muted, fontSize: 10, letterSpacing: 2),
-        ),
-      ),
-    ],
-  );
+        );
 }
 
 class LoginView extends StatefulWidget {
   final AppState state;
-  const LoginView({super.key, required this.state});
+  final bool initialRegister;
+  final VoidCallback? onExplore;
+  const LoginView({
+    super.key,
+    required this.state,
+    this.initialRegister = false,
+    this.onExplore,
+  });
   @override
   State<LoginView> createState() => _LoginViewState();
 }
@@ -191,35 +491,54 @@ class _LoginViewState extends State<LoginView> {
   final form = GlobalKey<FormState>();
   final name = TextEditingController(),
       email = TextEditingController(),
-      password = TextEditingController();
+      password = TextEditingController(),
+      confirmation = TextEditingController();
   bool register = false, busy = false, obscure = true;
   String? error;
+  static const accent = terra;
+  static const background = cream;
+
+  @override
+  void initState() {
+    super.initState();
+    register = widget.initialRegister;
+  }
+
   @override
   void dispose() {
-    name.dispose();
-    email.dispose();
-    password.dispose();
+    for (final c in [name, email, password, confirmation]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
+    final navigator = Navigator.of(context);
+    final entry = widget.onExplore != null;
+    final state = widget.state;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      if (!widget.state.firebaseReady) {
-        await widget.state.demoLogin(name.text);
-      } else {
-        await widget.state.authenticate(
-          email.text,
-          password.text,
-          register: register,
-          displayName: name.text,
-        );
+      await state.authenticate(
+        email.text,
+        password.text,
+        register: register,
+        displayName: name.text,
+      );
+      if (entry) {
+        if (!state.interestsChosen && navigator.mounted) {
+          await navigator.push<void>(
+            MaterialPageRoute(builder: (_) => InterestsWelcome(state: state)),
+          );
+        }
+      } else if (mounted) {
+        navigator.pop(true);
       }
-      if (mounted) Navigator.pop(context);
+    } on StateError catch (e) {
+      if (mounted) setState(() => error = e.message.toString());
     } on FirebaseAuthException catch (e) {
       if (mounted) {
         setState(
@@ -234,134 +553,501 @@ class _LoginViewState extends State<LoginView> {
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => error = 'No pudimos iniciar sesión. Inténtalo de nuevo.',
-        );
+        setState(() => error = 'No pudimos acceder. Inténtalo de nuevo.');
       }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
+  InputDecoration decoration(String label, IconData icon, {Widget? suffix}) =>
+      InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 20, color: muted),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: Color(0xFFE0D4C8)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: Color(0xFFE0D4C8)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: accent, width: 1.5),
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: ListView(
-          padding: const EdgeInsets.all(28),
-          children: [
-            const Icon(Icons.hub_outlined, size: 54, color: terra),
-            const SizedBox(height: 24),
-            const Eyebrow('Cultura que conecta'),
-            const SizedBox(height: 12),
-            Text(
-              register ? 'Sé parte\ndel encuentro.' : 'Qué bueno\nencontrarte.',
-              style: Theme.of(context).textTheme.headlineLarge,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              widget.state.firebaseReady
-                  ? 'Entra y sigue descubriendo tu ciudad.'
-                  : 'Prueba tu perfil en este dispositivo. El acceso con correo se activará al conectar Firebase.',
-              style: const TextStyle(color: muted),
-            ),
-            const SizedBox(height: 28),
-            Form(
-              key: form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(
+      colorScheme: Theme.of(context).colorScheme.copyWith(primary: accent),
+    ),
+    child: Scaffold(
+      backgroundColor: background,
+      appBar: widget.onExplore == null
+          ? AppBar(backgroundColor: background)
+          : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: AutofillGroup(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                 children: [
-                  if (register || !widget.state.firebaseReady) ...[
-                    TextFormField(
-                      controller: name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: '¿Cómo te llamas?',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: (v) => v == null || v.trim().isEmpty
-                          ? 'Escribe tu nombre'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (widget.state.firebaseReady) ...[
-                    TextFormField(
-                      controller: email,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Correo electrónico',
-                        prefixIcon: Icon(Icons.alternate_email),
-                      ),
-                      validator: (v) =>
-                          v != null &&
-                              RegExp(
-                                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                              ).hasMatch(v.trim())
-                          ? null
-                          : 'Escribe un correo válido',
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: password,
-                      obscureText: obscure,
-                      decoration: InputDecoration(
-                        labelText: 'Contraseña',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          tooltip: 'Mostrar u ocultar contraseña',
-                          onPressed: () => setState(() => obscure = !obscure),
-                          icon: Icon(
-                            obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
+                  Row(
+                    children: [
+                      const Icon(Icons.hub_outlined, color: accent, size: 28),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'trama',
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: 27,
+                          fontWeight: FontWeight.bold,
+                          color: ink,
                         ),
                       ),
-                      validator: (v) => (v?.length ?? 0) < 6
-                          ? 'Usa al menos 6 caracteres'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(error!, style: const TextStyle(color: terra)),
-                    ),
-                  FilledButton(
-                    onPressed: busy ? null : submit,
-                    child: Text(
-                      busy
-                          ? 'Un momento…'
-                          : !widget.state.firebaseReady
-                          ? 'Entrar en modo demo'
-                          : register
-                          ? 'Crear cuenta'
-                          : 'Iniciar sesión',
+                      const Spacer(),
+                      const Text(
+                        'TRUJILLO, PERÚ',
+                        style: TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1.2,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Semantics(
+                      label: 'Ilustración de la Plaza de Armas de Trujillo',
+                      image: true,
+                      child: Image.asset(
+                        'assets/images/trujillo-login.webp',
+                        height: register ? 100 : 150,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
-                  if (widget.state.firebaseReady)
+                  const SizedBox(height: 22),
+                  Text(
+                    register ? 'Crear una cuenta' : 'Iniciar sesión',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    register
+                        ? 'Haz espacio para lo que te mueve'
+                        : 'Bienvenido de vuelta',
+                    style: const TextStyle(color: muted, fontSize: 14),
+                  ),
+                  const SizedBox(height: 22),
+                  Form(
+                    key: form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (register) ...[
+                          TextFormField(
+                            key: const Key('auth-name'),
+                            controller: name,
+                            enabled: !busy,
+                            textCapitalization: TextCapitalization.words,
+                            autofillHints: const [AutofillHints.name],
+                            textInputAction: TextInputAction.next,
+                            decoration: decoration(
+                              'Nombre completo',
+                              Icons.person_outline,
+                            ),
+                            validator: (v) => v == null || v.trim().isEmpty
+                                ? 'Escribe tu nombre'
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        TextFormField(
+                          key: const Key('auth-email'),
+                          controller: email,
+                          enabled: !busy,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: decoration(
+                            'Correo electrónico',
+                            Icons.mail_outline,
+                          ),
+                          validator: (v) =>
+                              v != null &&
+                                  RegExp(
+                                    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                  ).hasMatch(v.trim())
+                              ? null
+                              : 'Escribe un correo válido',
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          key: const Key('auth-password'),
+                          controller: password,
+                          enabled: !busy,
+                          obscureText: obscure,
+                          enableSuggestions: false,
+                          autocorrect: false,
+                          autofillHints: [
+                            register
+                                ? AutofillHints.newPassword
+                                : AutofillHints.password,
+                          ],
+                          textInputAction: register
+                              ? TextInputAction.next
+                              : TextInputAction.done,
+                          onFieldSubmitted: (_) {
+                            if (!register && !busy) submit();
+                          },
+                          decoration: decoration(
+                            'Contraseña',
+                            Icons.lock_outline,
+                            suffix: IconButton(
+                              tooltip: obscure
+                                  ? 'Mostrar contraseña'
+                                  : 'Ocultar contraseña',
+                              onPressed: () =>
+                                  setState(() => obscure = !obscure),
+                              icon: Icon(
+                                obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 20,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                          validator: (v) => (v?.length ?? 0) < 6
+                              ? 'Usa al menos 6 caracteres'
+                              : null,
+                        ),
+                        if (register) ...[
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            key: const Key('auth-confirmation'),
+                            controller: confirmation,
+                            enabled: !busy,
+                            obscureText: obscure,
+                            enableSuggestions: false,
+                            autocorrect: false,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) {
+                              if (!busy) submit();
+                            },
+                            decoration: decoration(
+                              'Confirmar contraseña',
+                              Icons.lock_outline,
+                            ),
+                            validator: (v) => v != password.text
+                                ? 'Las contraseñas no coinciden'
+                                : null,
+                          ),
+                        ],
+                        if (error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: Text(
+                              error!,
+                              style: const TextStyle(color: accent),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: busy ? null : submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: accent,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            busy
+                                ? 'Un momento…'
+                                : register
+                                ? 'Registrarme'
+                                : 'Ingresar',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        register
+                            ? '¿Ya tienes una cuenta?'
+                            : '¿No tienes cuenta?',
+                        style: const TextStyle(color: muted, fontSize: 13),
+                      ),
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                register = !register;
+                                error = null;
+                                password.clear();
+                                confirmation.clear();
+                                form.currentState?.reset();
+                              }),
+                        child: Text(
+                          register ? 'Inicia sesión aquí' : 'Regístrate aquí',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (widget.onExplore != null)
                     TextButton(
-                      onPressed: busy
-                          ? null
-                          : () => setState(() {
-                              register = !register;
-                              error = null;
-                            }),
+                      onPressed: busy ? null : widget.onExplore,
+                      child: const Text(
+                        'Explorar como invitado →',
+                        style: TextStyle(color: muted),
+                      ),
+                    ),
+                  if (!widget.state.firebaseReady)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        register ? 'Ya tengo una cuenta' : 'Crear una cuenta',
+                        'Cuenta local · Usa datos de prueba. Tu cuenta se guarda solo en este dispositivo.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 11),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 30),
-            const WovenBand(),
-          ],
+          ),
         ),
+      ),
+    ),
+  );
+}
+
+class OrganizerApplicationView extends StatefulWidget {
+  final AppState state;
+  const OrganizerApplicationView({super.key, required this.state});
+  @override
+  State<OrganizerApplicationView> createState() =>
+      _OrganizerApplicationViewState();
+}
+
+class _OrganizerApplicationViewState extends State<OrganizerApplicationView> {
+  final form = GlobalKey<FormState>();
+  final organization = TextEditingController();
+  final contact = TextEditingController();
+  final activity = TextEditingController();
+  final evidence = TextEditingController();
+  bool accepted = false;
+
+  @override
+  void dispose() {
+    for (final c in [organization, contact, activity, evidence]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Quiero ser organizador')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const Eyebrow('Solicitud de organizador'),
+              const SizedBox(height: 10),
+              Text(
+                'Cuéntanos sobre tu actividad',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Completa estos datos para preparar tu perfil. En esta versión la solicitud queda pendiente en el teléfono; el equipo de Trama todavía no recibe ni aprueba solicitudes.',
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 24),
+              _field(
+                organization,
+                'Nombre del organizador o institución',
+                Icons.groups_outlined,
+              ),
+              _field(
+                contact,
+                'Correo o teléfono de contacto',
+                Icons.contact_mail_outlined,
+              ),
+              _field(
+                activity,
+                '¿Qué tipo de eventos organizas?',
+                Icons.event_outlined,
+                lines: 3,
+              ),
+              _field(
+                evidence,
+                'Enlace a una página o red oficial (opcional)',
+                Icons.link_outlined,
+                required: false,
+              ),
+              CheckboxListTile(
+                value: accepted,
+                onChanged: (v) => setState(() => accepted = v ?? false),
+                title: const Text(
+                  'Confirmo que puedo proporcionar datos reales y actualizados de mis eventos.',
+                ),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () async {
+                  if (!form.currentState!.validate()) return;
+                  if (!accepted) {
+                    toast(context, 'Confirma el compromiso de información.');
+                    return;
+                  }
+                  await widget.state.applyAsOrganizer({
+                    'organization': organization.text.trim(),
+                    'contact': contact.text.trim(),
+                    'activity': activity.text.trim(),
+                    'evidence': evidence.text.trim(),
+                  });
+                  if (context.mounted) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            OrganizerDashboardView(state: widget.state),
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Guardar mi solicitud'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    IconData icon, {
+    int lines = 1,
+    bool required = true,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextFormField(
+      controller: controller,
+      maxLines: lines,
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+      validator: (v) => required && (v == null || v.trim().isEmpty)
+          ? 'Completa este campo'
+          : null,
+    ),
+  );
+}
+
+class OrganizerDashboardView extends StatelessWidget {
+  final AppState state;
+  const OrganizerDashboardView({super.key, required this.state});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Mi espacio de organizador')),
+    body: ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Eyebrow('Organizador'),
+          const SizedBox(height: 8),
+          Text(
+            state.organizerApplication?['organization'] as String? ??
+                'Mi organización',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          const Chip(
+            label: Text('Solicitud pendiente de revisión'),
+            avatar: Icon(Icons.hourglass_top_outlined, size: 18),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Puedes preparar eventos como borradores. Aún no se publican en el catálogo ni se envían al equipo de Trama.',
+            style: TextStyle(color: muted),
+          ),
+          const SizedBox(height: 22),
+          FilledButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => OrganizerView(state: state),
+              ),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Crear borrador de evento'),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            'Mis publicaciones (${state.drafts.length})',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Por ahora solo hay borradores locales.',
+            style: TextStyle(color: muted),
+          ),
+          if (state.drafts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: Text('Todavía no has preparado un evento.'),
+            ),
+          for (final d in state.drafts)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.edit_note, color: terra),
+                title: Text(d['title'] as String? ?? 'Evento sin título'),
+                subtitle: Text(
+                  '${d['category'] ?? 'Evento'} · Borrador sin publicar',
+                ),
+              ),
+            ),
+        ],
       ),
     ),
   );
