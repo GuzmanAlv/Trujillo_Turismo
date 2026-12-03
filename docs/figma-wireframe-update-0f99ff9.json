@@ -1,0 +1,61 @@
+{
+  "fileKey": "48KlT102M8hfMZ7UyhXpnm",
+  "sessionId": "364039db-8011-4b2a-af26-265b914953e9",
+  "sourceCommit": "0f99ff99a90effc2c7c8dcc418a3b601fc93a5d5",
+  "screens": {
+    "home": "4:7",
+    "detail": "4:55",
+    "map": "4:95",
+    "agenda": "4:143",
+    "profile": "4:266",
+    "filters": "4:315",
+    "login": "4:369",
+    "organizer": "4:411",
+    "saved": "4:453",
+    "register": "10:371",
+    "interests": "10:404",
+    "gate": "10:432",
+    "pendingLogin": "10:446",
+    "pendingInterests": "10:474",
+    "guest": "11:210",
+    "guestDetail": "11:295",
+    "guestMap": "11:326",
+    "guestFilters": "11:366",
+    "guestAgenda": "11:408",
+    "guestProfile": "11:436",
+    "pendingRegister": "11:588"
+  },
+  "catalog": "10:502",
+  "assets": {
+    "trujillo-login": "10:356",
+    "marinera": "10:507",
+    "jazz": "10:514",
+    "barro": "10:521",
+    "sabores": "10:529",
+    "teatro": "10:536",
+    "chan": "10:543",
+    "musica": "10:551",
+    "danza": "10:558",
+    "acuarela": "10:565",
+    "ceviche": "10:573",
+    "titeres": "10:580",
+    "balcones": "10:587",
+    "fotografia": "10:595",
+    "cajon": "10:602",
+    "pan": "10:609",
+    "huacas": "10:617",
+    "impro": "10:624",
+    "festejo": "10:631"
+  },
+  "verified": {
+    "screens": 21,
+    "catalogEvents": 18,
+    "uniqueEventCovers": 18,
+    "prototypeLinks": 105,
+    "missingDestinations": 0
+  },
+  "limitations": [
+    "Navigation prototype; fields do not persist real data.",
+    "Georgia unavailable; Lora used for serif headings, Roboto for form headings and body."
+  ]
+}
