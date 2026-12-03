@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trujillo_cultura/src/editorial.dart';
+import 'package:trujillo_cultura/src/editorial_views.dart';
+import 'package:trujillo_cultura/src/profile.dart';
+import 'package:trujillo_cultura/src/state.dart';
+import 'memory_store.dart';
+
+void main() {
+  testWidgets('Organizer can send a draft only after approval', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MemoryStore();
+    final state = AppState(store: store);
+    await state.initialize();
+    await state.demoLogin('Ana');
+    await state.applyAsOrganizer({'organization': 'Cultura Norte'});
+    await state.saveDraft({
+      'title': 'Festival de arte',
+      'organizer': 'Cultura Norte',
+      'description': 'Programa',
+      'category': 'Arte',
+      'venue': 'Plaza',
+      'start': DateTime.now()
+          .add(const Duration(days: 3))
+          .toUtc()
+          .toIso8601String(),
+      'latitude': -8.11,
+      'longitude': -79.02,
+      'price': 0,
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: OrganizerDashboardView(state: state)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Enviar a revisión'), findsNothing);
+    final admin = EditorialRepository(store);
+    await admin.refresh('admin', isAdmin: true);
+    await admin.review('Ana', application: true, approve: true);
+    await state.refreshEditorial();
+    await tester.pumpAndSettle();
+    expect(find.text('Organizador aprobado'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Enviar a revisión'));
+    await tester.tap(find.byTooltip('Enviar a revisión'));
+    await tester.pumpAndSettle();
+    expect(state.drafts.single['status'], 'pending');
+    expect(find.byTooltip('Enviar a revisión'), findsNothing);
+    await tester.pumpWidget(MaterialApp(home: AdminView(state: state)));
+    await tester.pumpAndSettle();
+    expect(find.text('Acceso exclusivo para administradores.'), findsOneWidget);
+    expect(find.text('Publicar'), findsNothing);
+    state.dispose();
+  });
+}

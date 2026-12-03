@@ -1,0 +1,23 @@
+const test=require('node:test'),fs=require('node:fs');
+const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
+const {doc,setDoc,getDoc,updateDoc,writeBatch}=require('firebase/firestore');
+let env;
+test.before(async()=>{env=await initializeTestEnvironment({projectId:'demo-trama',firestore:{rules:fs.readFileSync('../firestore.rules','utf8')}});});
+test.after(async()=>{await env?.cleanup();});
+test('Roles cannot be escalated and only admin publishes',async()=>{
+ const user=env.authenticatedContext('ana').firestore(), other=env.authenticatedContext('bea').firestore(),admin=env.authenticatedContext('admin',{admin:true}).firestore();
+ await assertFails(setDoc(doc(user,'roles/ana'),{organizer:true}));
+ await assertSucceeds(setDoc(doc(user,'organizerApplications/ana'),{ownerId:'ana',organization:'Cultura Norte',status:'pending',submittedAt:'today'}));
+ await assertFails(getDoc(doc(other,'organizerApplications/ana')));
+ await assertFails(updateDoc(doc(user,'organizerApplications/ana'),{status:'approved'}));
+ const batch=writeBatch(admin);batch.update(doc(admin,'organizerApplications/ana'),{status:'approved',reviewedBy:'admin'});batch.set(doc(admin,'roles/ana'),{organizer:true});await assertSucceeds(batch.commit());
+ const draft={ownerId:'ana',title:'Festival',organizer:'Cultura',description:'Programa',venue:'Plaza',category:'Arte',start:'2030-01-01T18:00:00Z',latitude:-8.11,longitude:-79.02,price:0,status:'draft'};
+ await assertSucceeds(setDoc(doc(user,'eventSubmissions/event'),draft));
+ await assertFails(getDoc(doc(other,'eventSubmissions/event')));
+ await assertFails(updateDoc(doc(user,'eventSubmissions/event'),{status:'published'}));
+ await assertSucceeds(updateDoc(doc(user,'eventSubmissions/event'),{status:'pending'}));
+ await assertFails(setDoc(doc(user,'events/event'),{...draft,published:true}));
+ const publish=writeBatch(admin);publish.update(doc(admin,'eventSubmissions/event'),{status:'published',reviewedBy:'admin'});publish.set(doc(admin,'events/event'),{...draft,status:'published',published:true});await assertSucceeds(publish.commit());
+ await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(),'events/event')));
+ await assertFails(updateDoc(doc(user,'eventSubmissions/event'),{title:'Changed'}));
+});

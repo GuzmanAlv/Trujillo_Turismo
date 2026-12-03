@@ -11,6 +11,7 @@ import 'design.dart';
 import 'event.dart';
 import 'state.dart';
 import 'access.dart';
+import 'editorial_views.dart';
 
 class _AvatarOption {
   final String id, label;
@@ -451,6 +452,17 @@ class ProfileView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
+            if (state.isAdministrator)
+              FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminView(state: state),
+                  ),
+                ),
+                icon: const Icon(Icons.admin_panel_settings),
+                label: const Text('Administración'),
+              ),
             const WovenBand(),
             if (AppState.mapsEnabled)
               Center(
@@ -512,8 +524,8 @@ class _LoginViewState extends State<LoginView> {
     super.dispose();
   }
 
-  Future<void> submit() async {
-    if (!form.currentState!.validate()) return;
+  Future<void> submit({bool google = false}) async {
+    if (!google && !form.currentState!.validate()) return;
     final navigator = Navigator.of(context);
     final entry = widget.onExplore != null;
     final state = widget.state;
@@ -522,12 +534,16 @@ class _LoginViewState extends State<LoginView> {
       error = null;
     });
     try {
-      await state.authenticate(
-        email.text,
-        password.text,
-        register: register,
-        displayName: name.text,
-      );
+      if (google) {
+        if (!await state.authenticateGoogle()) return;
+      } else {
+        await state.authenticate(
+          email.text,
+          password.text,
+          register: register,
+          displayName: name.text,
+        );
+      }
       if (entry) {
         if (!state.interestsChosen && navigator.mounted) {
           await navigator.push<void>(
@@ -799,6 +815,17 @@ class _LoginViewState extends State<LoginView> {
                       ],
                     ),
                   ),
+                  if (widget.state.googleSignInAvailable) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      key: const Key('auth-google'),
+                      onPressed: busy ? null : () => submit(google: true),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      child: const Text('Continuar con Google'),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -897,7 +924,7 @@ class _OrganizerApplicationViewState extends State<OrganizerApplicationView> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Completa estos datos para preparar tu perfil. En esta versión la solicitud queda pendiente en el teléfono; el equipo de Trama todavía no recibe ni aprueba solicitudes.',
+                'Completa estos datos para preparar tu perfil. El administrador revisará tu solicitud. En modo demo la revisión se realiza en este dispositivo.',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 24),
@@ -939,12 +966,22 @@ class _OrganizerApplicationViewState extends State<OrganizerApplicationView> {
                     toast(context, 'Confirma el compromiso de información.');
                     return;
                   }
-                  await widget.state.applyAsOrganizer({
-                    'organization': organization.text.trim(),
-                    'contact': contact.text.trim(),
-                    'activity': activity.text.trim(),
-                    'evidence': evidence.text.trim(),
-                  });
+                  try {
+                    await widget.state.applyAsOrganizer({
+                      'organization': organization.text.trim(),
+                      'contact': contact.text.trim(),
+                      'description': activity.text.trim(),
+                      'website': evidence.text.trim(),
+                    });
+                  } catch (_) {
+                    if (context.mounted) {
+                      toast(
+                        context,
+                        'No se pudo enviar. Actualiza el estado e inténtalo de nuevo.',
+                      );
+                    }
+                    return;
+                  }
                   if (context.mounted) {
                     Navigator.pushReplacement(
                       context,
@@ -988,7 +1025,22 @@ class OrganizerDashboardView extends StatelessWidget {
   const OrganizerDashboardView({super.key, required this.state});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mi espacio de organizador')),
+    appBar: AppBar(
+      title: const Text('Mi espacio de organizador'),
+      actions: [
+        IconButton(
+          tooltip: 'Actualizar estado',
+          onPressed: () async {
+            try {
+              await state.refreshEditorial();
+            } catch (_) {
+              if (context.mounted) toast(context, 'No se pudo actualizar.');
+            }
+          },
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
     body: ListenableBuilder(
       listenable: state,
       builder: (context, _) => ListView(
@@ -1002,13 +1054,25 @@ class OrganizerDashboardView extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 12),
-          const Chip(
-            label: Text('Solicitud pendiente de revisión'),
+          Chip(
+            label: Text(editorialStatus(state.organizerApplication?['status'])),
             avatar: Icon(Icons.hourglass_top_outlined, size: 18),
           ),
+          if (state.organizerApplication?['status'] == 'rejected')
+            TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => OrganizerApplicationView(state: state),
+                ),
+              ),
+              child: Text(
+                'Corregir solicitud: ${state.organizerApplication?['reviewNote'] ?? ''}',
+              ),
+            ),
           const SizedBox(height: 8),
           const Text(
-            'Puedes preparar eventos como borradores. Aún no se publican en el catálogo ni se envían al equipo de Trama.',
+            'Puedes preparar eventos como borradores. Al aprobar tu solicitud podrás enviarlos a revisión para su publicación.',
             style: TextStyle(color: muted),
           ),
           const SizedBox(height: 22),
@@ -1029,7 +1093,7 @@ class OrganizerDashboardView extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Por ahora solo hay borradores locales.',
+            'Envía tus borradores a revisión. El administrador decide su publicación.',
             style: TextStyle(color: muted),
           ),
           if (state.drafts.isEmpty)
@@ -1042,8 +1106,38 @@ class OrganizerDashboardView extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.edit_note, color: terra),
                 title: Text(d['title'] as String? ?? 'Evento sin título'),
+                onTap: ['draft', 'rejected'].contains(d['status'])
+                    ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => OrganizerView(state: state, draft: d),
+                        ),
+                      )
+                    : null,
+                trailing:
+                    (state.isOrganizer || state.isAdministrator) &&
+                        ['draft', 'rejected'].contains(d['status'])
+                    ? IconButton(
+                        tooltip: 'Enviar a revisión',
+                        icon: const Icon(Icons.send_outlined),
+                        onPressed: () async {
+                          try {
+                            await state.submitDraft(d['id'] as String);
+                          } catch (e) {
+                            if (context.mounted) {
+                              toast(
+                                context,
+                                e is StateError
+                                    ? e.message.toString()
+                                    : 'No se pudo enviar.',
+                              );
+                            }
+                          }
+                        },
+                      )
+                    : null,
                 subtitle: Text(
-                  '${d['category'] ?? 'Evento'} · Borrador sin publicar',
+                  '${d['category'] ?? 'Evento'} · ${editorialStatus(d['status'])}\n${d['reviewNote'] ?? ''}',
                 ),
               ),
             ),
@@ -1055,7 +1149,8 @@ class OrganizerDashboardView extends StatelessWidget {
 
 class OrganizerView extends StatefulWidget {
   final AppState state;
-  const OrganizerView({super.key, required this.state});
+  final Map<String, dynamic>? draft;
+  const OrganizerView({super.key, required this.state, this.draft});
   @override
   State<OrganizerView> createState() => _OrganizerViewState();
 }
@@ -1066,14 +1161,44 @@ class _OrganizerViewState extends State<OrganizerView> {
       organizer = TextEditingController(),
       venue = TextEditingController(),
       url = TextEditingController(),
-      description = TextEditingController();
+      description = TextEditingController(),
+      latitude = TextEditingController(),
+      longitude = TextEditingController(),
+      price = TextEditingController(text: '0');
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.draft;
+    if (d == null) return;
+    title.text = d['title'] as String? ?? '';
+    organizer.text = d['organizer'] as String? ?? '';
+    venue.text = d['venue'] as String? ?? '';
+    url.text = d['sourceUrl'] as String? ?? '';
+    description.text = d['description'] as String? ?? '';
+    latitude.text = (d['latitude'] ?? '').toString();
+    longitude.text = (d['longitude'] ?? '').toString();
+    price.text = (d['price'] ?? 0).toString();
+    category = d['category'] as String? ?? categories.first;
+    date = DateTime.tryParse(d['start'] as String? ?? '')?.toLocal();
+    if (date != null) time = TimeOfDay.fromDateTime(date!);
+  }
+
   String category = categories.first;
   DateTime? date;
   TimeOfDay? time;
   bool busy = false;
   @override
   void dispose() {
-    for (final c in [title, organizer, venue, url, description]) {
+    for (final c in [
+      title,
+      organizer,
+      venue,
+      url,
+      description,
+      latitude,
+      longitude,
+      price,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -1098,13 +1223,16 @@ class _OrganizerViewState extends State<OrganizerView> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Este borrador se guarda solo en tu dispositivo. La publicación, revisión y promoción pagada estarán disponibles en una próxima etapa.',
+                'Prepara los datos de tu evento. Después de la aprobación de tu organización puedes enviarlo a revisión.',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 24),
               input(title, 'Nombre del evento'),
               input(organizer, 'Organizador o institución'),
               input(venue, 'Lugar y dirección'),
+              input(latitude, 'Latitud (ejemplo: -8.1116)'),
+              input(longitude, 'Longitud (ejemplo: -79.0287)'),
+              input(price, 'Precio en soles (0 para ingreso libre)'),
               DropdownButtonFormField<String>(
                 initialValue: category,
                 decoration: const InputDecoration(labelText: 'Categoría'),
@@ -1188,20 +1316,22 @@ class _OrganizerViewState extends State<OrganizerView> {
                         setState(() => busy = true);
                         try {
                           await widget.state.saveDraft({
+                            if (widget.draft != null) 'id': widget.draft!['id'],
+                            'latitude': double.tryParse(latitude.text.trim()),
+                            'longitude': double.tryParse(longitude.text.trim()),
+                            'price': double.tryParse(price.text.trim()),
+                            'source': 'Publicación del organizador',
                             'title': title.text.trim(),
                             'organizer': organizer.text.trim(),
                             'venue': venue.text.trim(),
                             'sourceUrl': url.text.trim(),
                             'description': description.text.trim(),
                             'category': category,
-                            'start': start.toIso8601String(),
+                            'start': start.toUtc().toIso8601String(),
                           });
                           if (context.mounted) {
                             Navigator.pop(context);
-                            toast(
-                              context,
-                              'Borrador guardado en este dispositivo.',
-                            );
+                            toast(context, 'Borrador guardado.');
                           }
                         } catch (_) {
                           if (context.mounted) {

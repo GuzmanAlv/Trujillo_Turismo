@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val mapsProperties = Properties().apply {
+    val localFile = rootProject.file("../config/maps.local.properties")
+    if (localFile.isFile) localFile.inputStream().use { load(it) }
 }
 
 android {
@@ -23,7 +30,7 @@ android {
         minSdk = 24
         manifestPlaceholders["MAPS_API_KEY"] = providers.environmentVariable("MAPS_API_KEY")
             .orElse(providers.gradleProperty("MAPS_API_KEY"))
-            .orElse("")
+            .orElse(mapsProperties.getProperty("MAPS_API_KEY", ""))
             .get()
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

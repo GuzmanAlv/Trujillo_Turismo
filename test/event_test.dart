@@ -219,7 +219,7 @@ void main() {
       'contact': 'ana@example.test',
       'activity': 'Ferias',
     });
-    expect(state.organizerApplication?['status'], 'Pendiente de revisión');
+    expect(state.organizerApplication?['status'], 'pending');
     await state.signOut();
     await state.authenticate(
       'bea@example.test',

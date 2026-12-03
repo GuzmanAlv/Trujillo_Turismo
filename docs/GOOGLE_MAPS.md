@@ -6,7 +6,7 @@ La vista de Google Maps ya está conectada a los filtros, marcadores, selección
 
 1. Crear un proyecto en [Google Cloud Console](https://console.cloud.google.com/), vincular una cuenta de facturación y habilitar **Maps SDK for Android**. Configurar alertas o cuotas de uso en Google Cloud.
 2. Crear una clave de API con restricción de aplicación **Android apps**. Agregar el paquete `pe.trujillo.cultura.trujillo_cultura` y la huella SHA-1 del certificado de firma. Restringir la clave a **Maps SDK for Android**.
-3. Para el certificado de desarrollo de este equipo, la huella SHA-1 es `0D:3E:D9:3A:78:E8:CE:EB:64:A9:AC:34:61:96:BB:55:32:43:93:75` (obtenida de `C:\Users\User\.android\debug.keystore`). Si se firma la app con otro certificado, agregar también la huella de ese certificado. Puede verificarse con `cd android; .\gradlew signingReport`.
+3. Para el certificado de desarrollo de este equipo, la huella SHA-1 es `2E:91:64:D1:64:9C:21:8E:7B:0F:F1:72:85:84:55:EC:96:BA:92:73` (obtenida de `C:\Users\PC\.android\debug.keystore`). Si se firma la app con otro certificado, agregar también la huella de ese certificado. Puede verificarse con `cd android; .\gradlew signingReport`.
 4. En una terminal PowerShell de Visual Studio Code, definir la clave solo para esa sesión y ejecutar:
 
    ```powershell
@@ -21,3 +21,7 @@ La vista de Google Maps ya está conectada a los filtros, marcadores, selección
 El plugin `google_maps_flutter` ya es una dependencia y `AndroidManifest.xml` ya declara `com.google.android.geo.API_KEY`. No hace falta añadir Places API, Geocoding API ni Directions API para mostrar el mapa y los marcadores. Las rutas a pie y transporte público se abren en la aplicación externa de Google Maps.
 
 Los cinco eventos transcritos de flyers tienen marcadores aproximados porque sus flyers no aportan coordenadas exactas. Google Maps mejora el mapa base, pero no corrige esos datos automáticamente. Antes de presentar marcadores como precisos, verificar direcciones y coordenadas de cada lugar.
+
+## Rutas dentro de Trama
+
+La integración de Routes API, el proxy autenticado y la configuración sin claves se describen en [ROLES_Y_RUTAS.md](ROLES_Y_RUTAS.md). Se requiere una clave de servidor independiente de la clave del SDK Android.

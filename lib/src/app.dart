@@ -8,6 +8,8 @@ import 'state.dart';
 import 'map_view.dart';
 import 'profile.dart';
 import 'access.dart';
+import 'routes.dart';
+import 'package:flutter/foundation.dart';
 
 void toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1051,6 +1053,21 @@ class EventDetail extends StatelessWidget {
                         label: const Text('Ruta en transporte público'),
                       ),
                       const SizedBox(height: 5),
+                      if (RoutesService.enabled &&
+                          AppState.mapsEnabled &&
+                          !kIsWeb &&
+                          defaultTargetPlatform == TargetPlatform.android)
+                        FilledButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  EventRouteView(state: state, event: e),
+                            ),
+                          ),
+                          icon: const Icon(Icons.route),
+                          label: const Text('Calcular ruta en Trama'),
+                        ),
                       const Text(
                         'Las rutas dependen de la disponibilidad de Google Maps. Comprueba el recorrido antes de salir.',
                         style: TextStyle(fontSize: 12, color: muted),
