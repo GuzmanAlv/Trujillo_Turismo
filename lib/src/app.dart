@@ -66,7 +66,7 @@ class _HomeShellState extends State<HomeShell> {
                       color: const Color(0xFFF0EBDF),
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: const Text(
-                        'MODO DEMO  ·  Eventos ilustrativos',
+                        'EVENTOS DE FLYERS  ·  Eventos ilustrativos',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
@@ -155,6 +155,7 @@ class _DiscoverViewState extends State<DiscoverView> {
   String? area;
   double? maxPrice;
   bool free = false, upcoming = true;
+  bool nearOnly = false;
   DateTime? date;
   final search = TextEditingController();
   @override
@@ -176,6 +177,9 @@ class _DiscoverViewState extends State<DiscoverView> {
       maxPrice: maxPrice,
       area: area,
       day: date,
+      lat: nearOnly ? s.latitude : null,
+      lng: nearOnly ? s.longitude : null,
+      radius: nearOnly ? 5 : null,
       interests: s.loggedIn ? s.interests : <String>{},
       liked: s.loggedIn ? s.liked : <String>{},
     );
@@ -199,82 +203,87 @@ class _DiscoverViewState extends State<DiscoverView> {
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
             sliver: SliverList.list(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gold,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: terra,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.hub_outlined,
+                          color: cream,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text(
+                          'trama',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Arial',
+                            fontSize: 29,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -1,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.location_on_outlined,
                         color: terra,
-                        borderRadius: BorderRadius.circular(11),
+                        size: 17,
                       ),
-                      child: const Icon(
-                        Icons.hub_outlined,
-                        color: cream,
-                        size: 23,
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    const Expanded(
-                      child: Text(
-                        'trama',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: 29,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -1,
-                          color: ink,
+                      const SizedBox(width: 3),
+                      const Flexible(
+                        child: Text(
+                          'Trujillo, Perú',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.location_on_outlined,
-                      color: terra,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 3),
-                    const Flexible(
-                      child: Text(
-                        'Trujillo, Perú',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 10),
+                      IconButton(
+                        onPressed: widget.onProfile,
+                        tooltip: 'Tu perfil e intereses',
+                        icon: const Icon(Icons.person_outline_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xFFE2F7F7),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton(
-                      onPressed: widget.onProfile,
-                      tooltip: 'Tu perfil e intereses',
-                      icon: const Icon(Icons.person_outline_rounded),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFECEBDD),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                const Eyebrow('La cultura vive aquí'),
-                const SizedBox(height: 10),
-                Text(
-                  'Encuentra tu\npróximo encuentro.',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Toda la cultura de Trujillo, en un solo lugar.',
-                  style: TextStyle(color: muted, fontSize: 14),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 23),
+                const Eyebrow('Descubre cerca de ti'),
+                const SizedBox(height: 8),
+                Text(
+                  '¿Qué hacemos\nhoy?',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 17),
                 TextField(
                   controller: search,
                   onChanged: (v) => setState(() => query = v),
                   decoration: InputDecoration(
-                    hintText: '¿Qué te gustaría descubrir?',
+                    hintText: 'Buscar actividades en Trujillo',
                     prefixIcon: const Icon(Icons.search_rounded, color: muted),
                     suffixIcon: IconButton(
                       tooltip: 'Filtros',
@@ -290,7 +299,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 13),
               ],
             ),
           ),
@@ -300,7 +309,54 @@ class _DiscoverViewState extends State<DiscoverView> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
-                  categoryChip('Para ti', null, Icons.auto_awesome_outlined),
+                  quickChip(
+                    'Todos',
+                    date == null && !free && !nearOnly && category == null,
+                    () {
+                      setState(() {
+                        date = null;
+                        free = false;
+                        nearOnly = false;
+                        nearOnly = false;
+                        category = null;
+                      });
+                    },
+                  ),
+                  quickChip(
+                    'Hoy',
+                    date != null && sameDay(date!, DateTime.now()),
+                    () {
+                      setState(
+                        () => date =
+                            date != null && sameDay(date!, DateTime.now())
+                            ? null
+                            : DateTime.now(),
+                      );
+                    },
+                  ),
+                  quickChip('Gratis', free, () => setState(() => free = !free)),
+                  quickChip('Cerca', nearOnly, () async {
+                    if (nearOnly) {
+                      setState(() => nearOnly = false);
+                      return;
+                    }
+                    try {
+                      await widget.state.locate();
+                      if (mounted) {
+                        setState(() => nearOnly = true);
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        toast(
+                          this.context,
+                          e is StateError
+                              ? e.message.toString()
+                              : 'No pudimos consultar tu ubicación.',
+                        );
+                      }
+                    }
+                  }),
+                  const SizedBox(width: 7),
                   for (int i = 0; i < categories.length; i++)
                     categoryChip(
                       categories[i],
@@ -312,7 +368,7 @@ class _DiscoverViewState extends State<DiscoverView> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,12 +401,40 @@ class _DiscoverViewState extends State<DiscoverView> {
                           ),
                       ],
                     ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 15,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: terra,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Tu próxima salida\nempieza aquí',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.wb_sunny_rounded, color: gold, size: 42),
+                      ],
+                    ),
+                  ),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
                           category == null
-                              ? 'Hecho para tus gustos'
+                              ? 'Eventos recomendados'
                               : 'Descubre $category',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
@@ -364,7 +448,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                   const SizedBox(height: 5),
                   Text(
                     category == null
-                        ? 'Inspirado en tus intereses y lo que te gusta.'
+                        ? 'Explora actividades para compartir.'
                         : 'Conecta con nuevas experiencias.',
                     style: const TextStyle(color: muted, fontSize: 12),
                   ),
@@ -425,6 +509,22 @@ class _DiscoverViewState extends State<DiscoverView> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       onSelected: (_) => setState(() => category = value),
+    ),
+  );
+  Widget quickChip(String title, bool selected, VoidCallback action) => Padding(
+    padding: const EdgeInsets.only(right: 7),
+    child: FilterChip(
+      label: Text(title),
+      selected: selected,
+      onSelected: (_) => action(),
+      selectedColor: terra,
+      checkmarkColor: Colors.white,
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : ink,
+        fontWeight: FontWeight.w700,
+      ),
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: line),
     ),
   );
   void showFilters() {
@@ -818,7 +918,9 @@ void showEvent(BuildContext context, CulturalEvent event, AppState state) {
 Uri directionsFor(CulturalEvent event, String mode) =>
     Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
-      'destination': '${event.latitude},${event.longitude}',
+      'destination': event.approximateLocation
+          ? '${event.venue}, Trujillo, Perú'
+          : '${event.latitude},${event.longitude}',
       'travelmode': mode,
     });
 
@@ -826,7 +928,11 @@ String digitalEventCard(CulturalEvent e) =>
     '${e.title.replaceAll('\n', ' ')}\n'
     '${shortDate(e.start)} ${hour(e.start)} h · ${e.venue}\n'
     '${e.priceLabel}\n'
-    '${e.sourceUrl.isEmpty ? 'Evento ilustrativo de Trama (demo)' : e.sourceUrl}';
+    '${e.illustrative
+        ? 'Evento ilustrativo de Trama'
+        : e.sourceUrl.isEmpty
+        ? e.source
+        : e.sourceUrl}';
 
 class EventDetail extends StatelessWidget {
   final CulturalEvent event;
@@ -876,6 +982,11 @@ class EventDetail extends StatelessWidget {
                         '${shortDate(e.start)} de ${e.start.year} · ${hour(e.start)} h',
                       ),
                       detailRow(Icons.location_on_outlined, e.venue),
+                      if (e.approximateLocation)
+                        const Text(
+                          'Marcador aproximado: confirma la ubicación antes de salir.',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
                       detailRow(
                         Icons.confirmation_number_outlined,
                         e.priceLabel,
@@ -921,47 +1032,9 @@ class EventDetail extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            if (!await requireAccess(
-                              context,
-                              state,
-                              'activar recordatorios',
-                            )) {
-                              return;
-                            }
-                            final ok = await state.toggleReminder(e);
-                            if (context.mounted) {
-                              toast(
-                                context,
-                                ok
-                                    ? ((state.loggedIn &&
-                                              state.reminderIds.contains(e.id))
-                                          ? 'Recordatorio programado aproximadamente una hora antes.'
-                                          : 'Recordatorio desactivado.')
-                                    : 'Disponible en Android con notificaciones permitidas y al menos una hora de anticipación.',
-                              );
-                            }
-                          } catch (_) {
-                            if (context.mounted) {
-                              toast(
-                                context,
-                                'No se pudo programar el recordatorio.',
-                              );
-                            }
-                          }
-                        },
-                        icon: Icon(
-                          (state.loggedIn && state.reminderIds.contains(e.id))
-                              ? Icons.notifications_active
-                              : Icons.notifications_none,
-                        ),
-                        label: Text(
-                          (state.loggedIn && state.reminderIds.contains(e.id))
-                              ? 'Desactivar recordatorio'
-                              : 'Recordarme una hora antes',
-                        ),
+                      const Text(
+                        'Los recordatorios de tus eventos guardados se configuran en Mi perfil.',
+                        style: TextStyle(fontSize: 12, color: muted),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
@@ -997,8 +1070,10 @@ class EventDetail extends StatelessWidget {
                             Text(e.source),
                             const SizedBox(height: 5),
                             Text(
-                              e.sourceUrl.isEmpty
+                              e.illustrative
                                   ? 'Datos ilustrativos; sin verificación de un organizador.'
+                                  : e.sourceUrl.isEmpty
+                                  ? 'No hay enlace a una publicación original. Confirma los datos y posibles cambios con el organizador.'
                                   : e.updatedAt == null
                                   ? 'Fecha de actualización no informada. Comprueba los datos con el organizador antes de asistir.'
                                   : 'Actualizado el ${shortDate(e.updatedAt!)}. Comprueba los cambios con el organizador.',
@@ -1015,9 +1090,9 @@ class EventDetail extends StatelessWidget {
                                 ),
                                 child: const Text('Ver publicación original ↗'),
                               )
-                            else
+                            else if (e.illustrative)
                               const Text(
-                                'Contenido de demostración. No es un evento anunciado.',
+                                'Evento ficticio de muestra. No es una convocatoria real.',
                                 style: TextStyle(fontSize: 12, color: muted),
                               ),
                           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trujillo_cultura/src/app.dart';
+import 'package:trujillo_cultura/src/profile.dart';
 import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
 
@@ -79,6 +80,11 @@ void main() {
     await registerDemo(tester);
     await tester.pumpAndSettle();
     expect(find.text('¿Qué te gustaría descubrir?'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Empezar a descubrir'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Empezar a descubrir'));
     await tester.pumpAndSettle();
     expect(state.saved, hasLength(1));
@@ -96,6 +102,11 @@ void main() {
     await registerDemo(tester);
     await tester.pumpAndSettle();
     expect(find.text('¿Qué te gustaría descubrir?'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Empezar a descubrir'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Empezar a descubrir'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mi perfil'));
@@ -131,17 +142,79 @@ void main() {
     );
     await tester.tap(find.text('Ingresar'));
     await tester.pumpAndSettle();
-    expect(find.text('Encuentra tu\npróximo encuentro.'), findsOneWidget);
+    expect(find.text('¿Qué hacemos\nhoy?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Returning user skips welcome and map works', (tester) async {
     await launch(tester, signedIn: true);
-    expect(find.text('Encuentra tu\npróximo encuentro.'), findsOneWidget);
+    expect(find.text('¿Qué hacemos\nhoy?'), findsOneWidget);
     expect(find.text('Explorar como invitado →'), findsNothing);
     await tester.tap(find.text('Cerca de mí'));
     await tester.pumpAndSettle();
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('Quick filters toggle free events and reset', (tester) async {
+    await launch(tester, signedIn: true);
+    await tester.tap(find.text('Gratis'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Gratis'))
+          .selected,
+      isTrue,
+    );
+    await tester.tap(find.text('Todos').first);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Gratis'))
+          .selected,
+      isFalse,
+    );
+  });
+
+  testWidgets('Profile icon opens cartoon avatars and saves selection', (
+    tester,
+  ) async {
+    final state = await launch(tester, signedIn: true);
+    await tester.tap(find.text('Mi perfil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile-avatar-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tu imagen de perfil'), findsOneWidget);
+    expect(find.text('Rizos'), findsOneWidget);
+    expect(find.text('Ondas'), findsOneWidget);
+    await tester.tap(find.text('Rizos'));
+    await tester.pumpAndSettle();
+    expect(state.profileAvatarId, 'chica-rizos');
+    await tester.tap(find.byKey(const Key('profile-avatar-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ondas'));
+    await tester.pumpAndSettle();
+    expect(state.profileAvatarId, 'chico-ondas');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Profile shows two reminder choices instead of nearby alerts', (
+    tester,
+  ) async {
+    await launch(tester, signedIn: true);
+    await tester.tap(find.text('Mi perfil'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Un día antes'),
+      180,
+      scrollable: find
+          .descendant(
+            of: find.byType(ProfileView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Un día antes'), findsOneWidget);
+    expect(find.text('Una hora antes'), findsOneWidget);
+    expect(find.text('Avisos de eventos cercanos'), findsNothing);
   });
 }

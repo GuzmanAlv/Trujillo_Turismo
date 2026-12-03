@@ -7,6 +7,9 @@ const categories = [
   'Gastronomía',
   'Teatro',
   'Patrimonio',
+  'Educación',
+  'Mascotas',
+  'Deportes',
 ];
 const months = [
   'ene',
@@ -42,6 +45,7 @@ class CulturalEvent {
   final DateTime start;
   final double latitude, longitude, price;
   final int art;
+  final bool priceKnown, illustrative, approximateLocation;
   const CulturalEvent({
     required this.id,
     required this.title,
@@ -58,9 +62,15 @@ class CulturalEvent {
     this.source = 'Agenda de muestra',
     this.sourceUrl = '',
     this.updatedAt,
+    this.priceKnown = true,
+    this.illustrative = false,
+    this.approximateLocation = false,
   });
-  String get priceLabel =>
-      price == 0 ? 'Ingreso libre' : 'S/ ${price.toStringAsFixed(0)}';
+  String get priceLabel => !priceKnown
+      ? 'Precio no informado'
+      : price == 0
+      ? 'Ingreso libre'
+      : 'S/ ${price.toStringAsFixed(0)}';
   double distanceFrom(double lat, double lng) {
     const r = pi / 180;
     final a =
@@ -90,6 +100,8 @@ class CulturalEvent {
         updatedAt: DateTime.tryParse(
           j['updatedAt'] as String? ?? '',
         )?.toLocal(),
+        priceKnown: j['priceKnown'] as bool? ?? true,
+        approximateLocation: j['approximateLocation'] as bool? ?? false,
       );
 }
 
@@ -379,16 +391,110 @@ List<CulturalEvent> demoEvents(DateTime anchor) {
           organizer: r[4] as String,
           start: day.add(Duration(days: r[5] as int, hours: r[6] as int)),
           price: (r[7] as num).toDouble(),
+          illustrative: true,
           latitude: r[8] as double,
           longitude: r[9] as double,
           art: r[10] as int,
           imageAsset: 'assets/images/events/${r[0]}.webp',
           description:
-              '${descriptions[r[0]]}\n\nEvento ficticio creado para explorar la aplicación. La fecha, el organizador, el precio y el programa son ilustrativos; no constituyen una convocatoria real. Imagen ilustrativa generada para la demo.',
+              '${descriptions[r[0]]}\n\nEvento ficticio creado para explorar la aplicación. La fecha, el organizador, el precio y el programa son ilustrativos; no constituyen una convocatoria real. Imagen ilustrativa generada para esta muestra.',
         ),
       )
       .toList();
 }
+
+List<CulturalEvent> flyerEvents() => [
+  CulturalEvent(
+    id: 'clausura-lectura-2026',
+    title: 'Clausura de Talleres de Lectura',
+    category: 'Educación',
+    venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 2.º piso',
+    organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
+    description:
+        'Clausura de los talleres de Aprendiendo a leer, Comprensión lectora y Oratoria. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 5, 9),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/clausura-lectura-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'clausura-musica-2026',
+    title: 'Clausura del Taller de Música',
+    category: 'Música',
+    venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 3.er piso',
+    organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
+    description:
+        'Presentación de clausura del Taller de Música. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 4, 19, 30),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/clausura-musica-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'adiestramiento-canino-2026',
+    title: 'Taller de Adiestramiento Canino',
+    category: 'Mascotas',
+    venue: 'Parque Divino Maestro · Trujillo',
+    organizer: 'Municipalidad Provincial de Trujillo',
+    description:
+        'Taller de adiestramiento canino anunciado para el viernes 4 de diciembre a las 3:00 p. m. El flyer no indica precio, requisitos ni dirección precisa del parque.',
+    start: DateTime(2026, 12, 4, 15),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/adiestramiento-canino-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'ceramica-cultural-2026',
+    title: 'Diseño e Innovación en Cerámica con Identidad Cultural',
+    category: 'Arte',
+    venue: 'CECAT Trujillo · Centro de Capacitación Técnica e Innovación',
+    organizer: 'Subgerencia de Desarrollo Empresarial y Turismo · MPT',
+    description:
+        'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido. Precio no informado.',
+    start: DateTime(2026, 12, 7, 9),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/ceramica-cultural-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'festival-karate-2026',
+    title: 'Festival Municipal de Karate 2026',
+    category: 'Deportes',
+    venue: 'Piscina Gildemeister · Trujillo',
+    organizer: 'Subgerencia de Juventud y Deportes · MPT',
+    description:
+        'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 5, 8),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/festival-karate-cover.webp',
+    source:
+        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+  ),
+];
 
 List<CulturalEvent> filterEvents(
   List<CulturalEvent> events, {
@@ -427,8 +533,8 @@ List<CulturalEvent> filterEvents(
       .where(
         (e) =>
             (category == null || e.category == category) &&
-            (!freeOnly || e.price == 0) &&
-            (maxPrice == null || e.price <= maxPrice) &&
+            (!freeOnly || (e.priceKnown && e.price == 0)) &&
+            (maxPrice == null || (e.priceKnown && e.price <= maxPrice)) &&
             (area == null || normalize(e.venue).contains(normalize(area))) &&
             (day == null || sameDay(e.start, day)) &&
             normalize(
@@ -444,6 +550,9 @@ List<CulturalEvent> filterEvents(
       (interests.contains(e.category) ? 2 : 0) +
       (likedCategories.contains(e.category) ? 1 : 0);
   result.sort((a, b) {
+    if (a.illustrative != b.illustrative) {
+      return a.illustrative ? 1 : -1;
+    }
     final rank = score(b).compareTo(score(a));
     return rank != 0 ? rank : a.start.compareTo(b.start);
   });

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:trujillo_cultura/src/event.dart';
+import 'package:trujillo_cultura/src/services.dart';
 import 'package:trujillo_cultura/src/state.dart';
 
 import 'memory_store.dart';
@@ -8,13 +9,39 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
+  test('Municipal flyers keep stated details and unknown prices', () async {
+    final flyers = flyerEvents();
+    expect(flyers, hasLength(5));
+    expect(flyers.map((e) => e.id).toSet(), hasLength(5));
+    expect(
+      flyers.every(
+        (e) => !e.illustrative && !e.priceKnown && e.approximateLocation,
+      ),
+      isTrue,
+    );
+    expect(flyers.every((e) => e.priceLabel == 'Precio no informado'), isTrue);
+    expect(flyers.first.start, DateTime(2026, 12, 5, 9));
+    expect(flyers.last.start, DateTime(2026, 12, 5, 8));
+    expect(filterEvents(flyers, freeOnly: true), isEmpty);
+    expect(
+      filterEvents([
+        ...events,
+        ...flyers,
+      ]).take(5).every((e) => !e.illustrative),
+      isTrue,
+    );
+    for (final event in flyers) {
+      final bytes = await rootBundle.load(event.imageAsset!);
+      expect(bytes.lengthInBytes, greaterThan(0));
+    }
+  });
   test(
     'Demo catalog has varied categories and unique bundled covers',
     () async {
       expect(events, hasLength(18));
       expect(events.map((e) => e.id).toSet(), hasLength(events.length));
       expect(events.map((e) => e.imageAsset).toSet(), hasLength(events.length));
-      for (final category in categories) {
+      for (final category in categories.take(6)) {
         expect(events.where((e) => e.category == category), hasLength(3));
       }
       for (final event in events) {
@@ -58,14 +85,30 @@ void main() {
     await state.toggleSaved('marinera');
     await state.toggleLiked('jazz');
     await state.toggleInterest('Teatro');
-    await state.setNearby(true);
     await state.saveDraft({'title': 'Blocked'});
-    expect(await state.toggleReminder(state.events.first), isFalse);
+    expect(
+      await state.setReminderPreference(dayBefore: true, enabled: true),
+      isFalse,
+    );
     expect(state.saved, isEmpty);
     expect(state.liked, isEmpty);
     expect(state.interests, interests);
-    expect(state.nearbyEnabled, isFalse);
+    expect(state.dayRemindersEnabled, isFalse);
     expect(state.drafts, isEmpty);
+  });
+  test('Removing a saved event clears both reminder choices', () async {
+    final store = MemoryStore();
+    final state = AppState(store: store);
+    await state.initialize();
+    await state.demoLogin('Ana');
+    state.saved.add('marinera');
+    state.reminderIds.add('marinera');
+    state.dayBeforeReminderIds.add('marinera');
+    await state.toggleSaved('marinera');
+    expect(state.saved, isEmpty);
+    expect(state.reminderIds, isEmpty);
+    expect(state.dayBeforeReminderIds, isEmpty);
+    expect(await store.getStringList('dayBeforeReminders'), isEmpty);
   });
   test(
     'Demo registration persists, validates credentials and isolates accounts',
@@ -219,4 +262,131 @@ void main() {
       expect(c.saved, isEmpty);
     },
   );
+
+  test('Profile image choice persists and stays with its account', () async {
+    final store = MemoryStore();
+    final state = AppState(store: store);
+    await state.initialize();
+    await state.authenticate(
+      'ana@example.test',
+      'clave-ana',
+      register: true,
+      displayName: 'Ana',
+    );
+    await state.setProfileAvatar('chica-rizos');
+    expect(state.profileAvatarId, 'chica-rizos');
+    await state.signOut();
+    await state.authenticate(
+      'bea@example.test',
+      'clave-bea',
+      register: true,
+      displayName: 'Bea',
+    );
+    expect(state.profileAvatarId, isNull);
+    await state.setProfilePhoto('/local/bea.jpg');
+    await state.signOut();
+    await state.authenticate(
+      'ana@example.test',
+      'clave-ana',
+      register: false,
+      displayName: '',
+    );
+    expect(state.profileAvatarId, 'chica-rizos');
+    expect(state.profilePhotoPath, isNull);
+    final restored = AppState(store: store);
+    await restored.initialize();
+    expect(restored.profileAvatarId, 'chica-rizos');
+  });
+
+  test(
+    'Profile reminder choices apply to saved events and stay per account',
+    () async {
+      final reminders = _TestReminderService();
+      final state = AppState(store: MemoryStore(), reminderService: reminders);
+      await state.initialize();
+      final event = CulturalEvent(
+        id: 'proximo',
+        title: 'Evento próximo',
+        category: 'Arte',
+        venue: 'Trujillo',
+        organizer: 'Organizador',
+        description: 'Actividad',
+        start: DateTime.now().add(const Duration(days: 3)),
+        latitude: -8.1,
+        longitude: -79.0,
+        price: 0,
+      );
+      state.events = [event];
+      await state.authenticate(
+        'ana@example.test',
+        'clave-ana',
+        register: true,
+        displayName: 'Ana',
+      );
+      reminders.permissionGranted = false;
+      expect(
+        await state.setReminderPreference(dayBefore: true, enabled: true),
+        isFalse,
+      );
+      expect(state.dayRemindersEnabled, isFalse);
+      reminders.permissionGranted = true;
+      await state.setReminderPreference(dayBefore: true, enabled: true);
+      await state.setReminderPreference(dayBefore: false, enabled: true);
+      expect(reminders.scheduled, isEmpty);
+      await state.toggleSaved(event.id);
+      expect(reminders.scheduled, {'proximo:day', 'proximo:hour'});
+      await state.setReminderPreference(dayBefore: false, enabled: false);
+      expect(reminders.scheduled, {'proximo:day'});
+      await state.setReminderPreference(dayBefore: false, enabled: true);
+      expect(reminders.scheduled, {'proximo:day', 'proximo:hour'});
+      await state.setReminderPreference(dayBefore: false, enabled: false);
+      await state.signOut();
+      expect(reminders.scheduled, isEmpty);
+      await state.authenticate(
+        'ana@example.test',
+        'clave-ana',
+        register: false,
+        displayName: '',
+      );
+      expect(state.dayRemindersEnabled, isTrue);
+      expect(state.hourRemindersEnabled, isFalse);
+      expect(reminders.scheduled, {'proximo:day'});
+      await state.toggleSaved(event.id);
+      expect(reminders.scheduled, isEmpty);
+      await state.signOut();
+      await state.authenticate(
+        'bea@example.test',
+        'clave-bea',
+        register: true,
+        displayName: 'Bea',
+      );
+      expect(state.dayRemindersEnabled, isFalse);
+      expect(state.hourRemindersEnabled, isFalse);
+    },
+  );
+}
+
+class _TestReminderService extends ReminderService {
+  bool permissionGranted = true;
+  final scheduled = <String>{};
+
+  @override
+  Future<void> initialize() async {
+    ready = true;
+  }
+
+  @override
+  Future<bool> requestPermission() async => permissionGranted;
+
+  @override
+  Future<bool> schedule(CulturalEvent event, {bool dayBefore = false}) async {
+    if (!permissionGranted) return false;
+    scheduled.add('${event.id}:${dayBefore ? 'day' : 'hour'}');
+    return true;
+  }
+
+  @override
+  Future<void> cancel(String id, {bool dayBefore = false}) async {
+    scheduled.remove('$id:${dayBefore ? 'day' : 'hour'}');
+  }
 }

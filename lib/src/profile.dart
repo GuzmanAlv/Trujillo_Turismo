@@ -1,11 +1,202 @@
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'design.dart';
 import 'event.dart';
 import 'state.dart';
 import 'access.dart';
+
+class _AvatarOption {
+  final String id, label;
+  const _AvatarOption(this.id, this.label);
+
+  String get asset => 'assets/images/avatars/$id.webp';
+}
+
+const _avatarOptions = [
+  _AvatarOption('chica-rizos', 'Rizos'),
+  _AvatarOption('chico-sonrisa', 'Sonrisa'),
+  _AvatarOption('chica-lentes', 'Lentes'),
+  _AvatarOption('chico-barba', 'Barba'),
+  _AvatarOption('chica-mono', 'Moño'),
+  _AvatarOption('chico-ondas', 'Ondas'),
+];
+
+Widget _profileImage(AppState state, {double radius = 30}) {
+  final option = _avatarOptions
+      .where((a) => a.id == state.profileAvatarId)
+      .firstOrNull;
+  final path = state.profilePhotoPath;
+  final photo = path != null && File(path).existsSync()
+      ? FileImage(File(path))
+      : null;
+  final ImageProvider? image =
+      photo ?? (option == null ? null : AssetImage(option.asset));
+  final initial = (state.name?.trim().isNotEmpty ?? false)
+      ? state.name!.trim().characters.first.toUpperCase()
+      : 'T';
+  return CircleAvatar(
+    radius: radius,
+    backgroundColor: gold,
+    backgroundImage: image,
+    child: image == null
+        ? Text(
+            initial,
+            style: TextStyle(
+              color: ink,
+              fontSize: radius,
+              fontWeight: FontWeight.bold,
+            ),
+          )
+        : null,
+  );
+}
+
+Future<void> _chooseProfileImage(BuildContext context, AppState state) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Tu imagen de perfil',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Elige una foto o un avatar inspirado en Trujillo.',
+              style: TextStyle(color: muted),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _pickProfilePhoto(context, state);
+                },
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Elegir foto de galería'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Avatares',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 3,
+              childAspectRatio: 1.05,
+              children: [
+                for (final avatar in _avatarOptions)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      final oldPath = state.profilePhotoPath;
+                      await state.setProfileAvatar(avatar.id);
+                      await _removeOldPhoto(oldPath);
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundImage: AssetImage(avatar.asset),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          avatar.label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            Center(
+              child: TextButton(
+                onPressed: () async {
+                  Navigator.pop(sheetContext);
+                  final oldPath = state.profilePhotoPath;
+                  await state.setProfileAvatar(null);
+                  await _removeOldPhoto(oldPath);
+                },
+                child: const Text('Usar mi inicial'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _pickProfilePhoto(BuildContext context, AppState state) async {
+  try {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 640,
+      maxHeight: 640,
+      imageQuality: 80,
+      requestFullMetadata: false,
+    );
+    if (picked == null) return;
+    final directory = await getApplicationSupportDirectory();
+    final account = sha256
+        .convert((state.email ?? 'local').codeUnits)
+        .toString()
+        .substring(0, 12);
+    final extension = picked.path.split('.').last.toLowerCase();
+    final safeExtension = {'jpg', 'jpeg', 'png', 'webp'}.contains(extension)
+        ? extension
+        : 'jpg';
+    final destination = File(
+      '${directory.path}${Platform.pathSeparator}profile_${account}_${DateTime.now().microsecondsSinceEpoch}.$safeExtension',
+    );
+    await destination.writeAsBytes(await picked.readAsBytes());
+    final oldPath = state.profilePhotoPath;
+    await state.setProfilePhoto(destination.path);
+    await _removeOldPhoto(oldPath);
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar la foto. Inténtalo de nuevo.'),
+        ),
+      );
+    }
+  }
+}
+
+Future<void> _removeOldPhoto(String? path) async {
+  if (path == null) {
+    return;
+  }
+  final directory = await getApplicationSupportDirectory();
+  if (!path.startsWith('${directory.path}${Platform.pathSeparator}profile_')) {
+    return;
+  }
+  final file = File(path);
+  if (await file.exists()) {
+    await file.delete();
+  }
+}
 
 class ProfileView extends StatelessWidget {
   final AppState state;
@@ -32,10 +223,44 @@ class ProfileView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CircleAvatar(
-                    radius: 27,
-                    backgroundColor: gold,
-                    child: Icon(Icons.person_outline, size: 30, color: ink),
+                  Row(
+                    children: [
+                      Tooltip(
+                        message: 'Cambiar foto o avatar',
+                        child: InkWell(
+                          key: const Key('profile-avatar-button'),
+                          onTap: () => _chooseProfileImage(context, state),
+                          customBorder: const CircleBorder(),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              _profileImage(state),
+                              Positioned(
+                                right: -3,
+                                bottom: -3,
+                                child: CircleAvatar(
+                                  radius: 11,
+                                  backgroundColor: cream,
+                                  child: Icon(
+                                    Icons.edit_rounded,
+                                    size: 13,
+                                    color: ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => _chooseProfileImage(context, state),
+                          style: TextButton.styleFrom(foregroundColor: cream),
+                          child: const Text('Cambiar foto o avatar'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -109,18 +334,63 @@ class ProfileView extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             const Divider(color: line),
+            const SizedBox(height: 18),
+            Text(
+              'Recordatorios de Mi agenda',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Elige cuándo quieres recibir avisos de los eventos que guardes.',
+              style: TextStyle(color: muted),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text(
-                'Avisos de eventos cercanos',
+                'Un día antes',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: const Text(
-                'En Android, al consultar tu ubicación en la app. No rastrea en segundo plano.',
+                'Para organizar tu visita con tiempo.',
                 style: TextStyle(fontSize: 12, color: muted),
               ),
-              value: state.nearbyEnabled,
-              onChanged: state.setNearby,
+              value: state.dayRemindersEnabled,
+              onChanged: (enabled) async {
+                final ok = await state.setReminderPreference(
+                  dayBefore: true,
+                  enabled: enabled,
+                );
+                if (!ok && context.mounted) {
+                  toast(
+                    context,
+                    'Activa las notificaciones de Trama en Android.',
+                  );
+                }
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Una hora antes',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Para recordar que tu evento está por empezar.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              value: state.hourRemindersEnabled,
+              onChanged: (enabled) async {
+                final ok = await state.setReminderPreference(
+                  dayBefore: false,
+                  enabled: enabled,
+                );
+                if (!ok && context.mounted) {
+                  toast(
+                    context,
+                    'Activa las notificaciones de Trama en Android.',
+                  );
+                }
+              },
             ),
             const Divider(color: line),
             const SizedBox(height: 18),
@@ -129,7 +399,7 @@ class ProfileView extends StatelessWidget {
               leading: const Icon(Icons.eco_outlined, color: terra),
               title: const Text('Uso responsable de recursos'),
               subtitle: const Text(
-                'La ubicación solo se consulta cuando la solicitas. Las imágenes de la demo están incluidas en la app y Mi agenda guarda tus planes sin imprimirlos.',
+                'La ubicación solo se consulta cuando la solicitas. Las imágenes están incluidas en la app y Mi agenda guarda tus planes sin imprimirlos.',
                 style: TextStyle(fontSize: 12, color: muted),
               ),
             ),
@@ -138,7 +408,7 @@ class ProfileView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF2E5D9),
+                color: const Color(0xFFE2F7F7),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
@@ -182,6 +452,16 @@ class ProfileView extends StatelessWidget {
             ),
             const SizedBox(height: 26),
             const WovenBand(),
+            if (AppState.mapsEnabled)
+              Center(
+                child: TextButton(
+                  onPressed: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Trama',
+                  ),
+                  child: const Text('Licencias'),
+                ),
+              ),
             const SizedBox(height: 16),
             const Center(
               child: Text(
@@ -215,8 +495,8 @@ class _LoginViewState extends State<LoginView> {
       confirmation = TextEditingController();
   bool register = false, busy = false, obscure = true;
   String? error;
-  static const accent = Color(0xFF8D1B1B);
-  static const background = Color(0xFFF5F0E9);
+  static const accent = terra;
+  static const background = cream;
 
   @override
   void initState() {
@@ -559,7 +839,7 @@ class _LoginViewState extends State<LoginView> {
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        'Demo local · Usa datos de prueba. Tu cuenta se guarda solo en este dispositivo.',
+                        'Cuenta local · Usa datos de prueba. Tu cuenta se guarda solo en este dispositivo.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 11),
                       ),
@@ -617,7 +897,7 @@ class _OrganizerApplicationViewState extends State<OrganizerApplicationView> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Completa estos datos para preparar tu perfil. En esta demo la solicitud queda pendiente en el teléfono; el equipo de Trama todavía no recibe ni aprueba solicitudes.',
+                'Completa estos datos para preparar tu perfil. En esta versión la solicitud queda pendiente en el teléfono; el equipo de Trama todavía no recibe ni aprueba solicitudes.',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 24),

@@ -46,6 +46,8 @@ dependencies:
   flutter_local_notifications: 19.5.0
   flutter_map: 8.3.2
   latlong2: 0.9.1
+  image_picker: ^1.2.4
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +73,7 @@ flutter:
   assets:
     - assets/images/trujillo-login.webp
     - assets/images/events/
+    - assets/images/avatars/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

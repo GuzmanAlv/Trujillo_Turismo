@@ -15,11 +15,11 @@ Vista previa en navegador: `flutter run -d chrome`. Compilar Android: `flutter b
 
 Para una APK de demostración más ligera en teléfonos ARM de 64 bits: `flutter build apk --release --target-platform android-arm64`. El resultado está en `build/app/outputs/flutter-apk/app-release.apk`. Las portadas locales usan WebP para reducir el tamaño de descarga; esta optimización por sí sola no demuestra una reducción del consumo de batería, que debe medirse en el dispositivo.
 
-La demo funciona sin Firebase ni clave Maps. Todos los eventos, organizadores, fechas y precios son ficticios y se identifican como tales. Los lugares y coordenadas son referencias aproximadas. No hay importación de publicaciones reales de Facebook o Instagram.
+La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identificados como tales y cinco eventos transcritos de flyers municipales proporcionados por el usuario. En estos últimos el precio no se indica y los marcadores son aproximados. No hay importación de publicaciones reales de Facebook o Instagram ni verificación automática de cambios.
 
 ## Funcionalidades
 
-- Catálogo demo de 18 eventos: tres por categoría, con descripciones propias y una portada generada distinta para cada evento. Las 18 imágenes están incluidas como recursos locales para funcionar sin conexión; no son fotografías de convocatorias reales.
+- Catálogo demo de 18 eventos ficticios más 5 eventos procedentes de flyers: lectura, música, adiestramiento canino, cerámica y karate. Las imágenes están incluidas como recursos locales; el mapa necesita internet.
 
 - Inicio con ilustración generada de Trujillo y formulario de correo y contraseña. Incluye ingreso, registro con nombre y confirmación de contraseña y exploración como invitado. No incluye Google ni recuperación de contraseña. Las sesiones existentes abren directamente el catálogo.
 - Los invitados pueden buscar eventos, consultar detalles y cómo llegar. Agenda, calendario personal, me gusta, recordatorios, intereses y borradores requieren acceso. Un guardado iniciado como invitado continúa después del acceso y de la selección inicial de intereses. Los datos personales siguen siendo locales al dispositivo, sin sincronización por cuenta.
@@ -27,8 +27,9 @@ La demo funciona sin Firebase ni clave Maps. Todos los eventos, organizadores, f
 - Recomendaciones locales y explicables: 2 puntos por categoría de interés y 1 por categoría de un evento marcado como me gusta. Desempate cronológico.
 - Favoritos y calendario mensual con indicadores; navegación por meses y filtro por día.
 - Intereses, agenda, reacciones y borradores persistidos localmente. Las cuentas demo separan sus planes y preferencias en el mismo dispositivo; no se sincronizan entre dispositivos. Cerrar sesión cancela sus recordatorios locales.
-- Recordatorios Android aproximadamente una hora antes. Se solicita permiso al activarlos; se usa programación inexacta compatible con ahorro de batería, sin exigir alarmas exactas. Quitar un evento de la agenda cancela su recordatorio. Reinicio contemplado en el manifiesto. Deben verificarse en un dispositivo real.
-- Ubicación bajo demanda, distancia geodésica y filtro de 5 km. Avisos de cercanía en Android al consultar ubicación con la opción activada; no geofencing ni rastreo en segundo plano.
+- Imagen de perfil editable: seis avatares ilustrados o una foto elegida de la galería. La elección se guarda por cuenta en este dispositivo; la foto se reduce al seleccionarla y no se sube a un servidor.
+- Dos preferencias de recordatorios en Perfil: un día antes y una hora antes. Se aplican automáticamente a los eventos guardados en Mi agenda, incluidos los que se guarden después de activar la preferencia. Se solicita permiso al activarlas; se usa programación inexacta compatible con ahorro de batería. Quitar un evento de la agenda cancela sus avisos. Reinicio contemplado en el manifiesto. Deben verificarse en un dispositivo real.
+- Ubicación bajo demanda, distancia geodésica y filtro de 5 km. La app no envía avisos al caminar cerca de un lugar ni rastrea la ubicación en segundo plano.
 - Mapa real e interactivo de OpenStreetMap con marcadores de eventos de muestra y ubicación bajo demanda. Requiere internet; los eventos y sus coordenadas siguen siendo ilustrativos. Enlaces externos de rutas a pie y transporte público.
 - Registro e ingreso demo con correo y contraseña de prueba, guardados solo en el teléfono. La contraseña no se almacena como texto: se guarda un hash SHA-256 con sal aleatoria para esta demostración local; no sustituye la autenticación de producción. Firebase Authentication con correo/contraseña sigue preparado para activación.
 - Propuestas de organizadores guardadas como borradores locales. No se publican ni se cobran promociones.
@@ -77,11 +78,9 @@ Colección `events`, un documento por evento:
 
 `start` es una cadena ISO 8601 con zona horaria; `price` es numérico. Categorías admitidas: Danza, Música, Arte, Gastronomía, Teatro y Patrimonio. `art` selecciona ilustración 0–5. La carga actual es una consulta del catálogo publicado; añadir paginación, caché remota y validación de esquema antes de un catálogo grande.
 
-## Mapa real de la demo
+## Mapa de eventos
 
-La vista «Cerca de mí» usa `flutter_map` y mosaicos de OpenStreetMap con atribución visible. Los mosaicos requieren internet; el paquete usa caché de mosaicos en Android. La ubicación del usuario se solicita solo cuando pulsa «Usar mi ubicación». Los marcadores provienen de eventos ficticios y sus coordenadas son aproximadas.
-
-El servidor público de mosaicos de OpenStreetMap es adecuado para la demostración y está sujeto a su [política de uso](https://operations.osmfoundation.org/policies/tiles/). Antes de distribuir la app a muchos usuarios, configurar un proveedor de mosaicos con capacidad y condiciones adecuadas. Google Maps dentro de la app requeriría clave y configuración propias.
+La vista «Cerca de mí» ya puede usar Google Maps en Android con `MAPS_ENABLED=true` y una clave propia de Maps SDK for Android. Mantiene filtros, marcadores y ubicación bajo demanda. La [guía de activación](docs/GOOGLE_MAPS.md) indica la configuración de Google Cloud, la clave restringida y el comando de ejecución. Sin esa configuración, la vista mantiene temporalmente el mapa de OpenStreetMap con atribución visible. Los marcadores de los eventos procedentes de flyers son aproximados.
 
 ## Siguientes etapas
 

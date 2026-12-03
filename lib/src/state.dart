@@ -16,20 +16,25 @@ import 'event.dart';
 import 'services.dart';
 
 class AppState extends ChangeNotifier {
-  AppState({LocalStore? store}) : prefs = store ?? PreferencesStore();
+  AppState({LocalStore? store, ReminderService? reminderService})
+    : prefs = store ?? PreferencesStore(),
+      reminders = reminderService ?? ReminderService();
   static const live = bool.fromEnvironment('FIREBASE_ENABLED');
   static const mapsEnabled = bool.fromEnvironment('MAPS_ENABLED');
   final LocalStore prefs;
-  final reminders = ReminderService();
+  final ReminderService reminders;
   List<CulturalEvent> events = [];
   Set<String> saved = {},
       liked = {},
       reminderIds = {},
+      dayBeforeReminderIds = {},
       interests = {'Danza', 'Arte'};
   List<Map<String, dynamic>> drafts = [];
   Map<String, dynamic>? organizerApplication;
   String? name, email, startupMessage;
-  bool firebaseReady = false, nearbyEnabled = false;
+  String? profileAvatarId, profilePhotoPath;
+  bool firebaseReady = false;
+  bool hourRemindersEnabled = false, dayRemindersEnabled = false;
   bool demoCatalog = true;
   bool interestsChosen = false;
   double? latitude, longitude;
@@ -42,16 +47,25 @@ class AppState extends ChangeNotifier {
         ? earliestAnchor
         : anchor;
     await prefs.setString('demoAnchor', demoAnchor.toIso8601String());
-    events = demoEvents(demoAnchor);
+    events = [...demoEvents(demoAnchor), ...flyerEvents()];
     saved = (await prefs.getStringList('saved') ?? []).toSet();
     liked = (await prefs.getStringList('liked') ?? []).toSet();
     reminderIds = (await prefs.getStringList('reminders') ?? []).toSet();
+    dayBeforeReminderIds =
+        (await prefs.getStringList('dayBeforeReminders') ?? []).toSet();
+    hourRemindersEnabled =
+        await prefs.getBool('hourRemindersEnabled') ?? reminderIds.isNotEmpty;
+    dayRemindersEnabled =
+        await prefs.getBool('dayRemindersEnabled') ??
+        dayBeforeReminderIds.isNotEmpty;
     interests = (await prefs.getStringList('interests') ?? ['Danza', 'Arte'])
         .toSet();
     name = await prefs.getString('demoName');
     email = await prefs.getString('demoEmail');
+    profileAvatarId = await prefs.getString('profileAvatarId');
+    profilePhotoPath = await prefs.getString('profilePhotoPath');
     interestsChosen = await prefs.getBool('interestsChosen') ?? false;
-    nearbyEnabled = await prefs.getBool('nearby') ?? false;
+    await prefs.remove('nearby');
     final storedDrafts = await prefs.getString('drafts');
     if (storedDrafts != null) {
       drafts = (jsonDecode(storedDrafts) as List)
@@ -108,11 +122,22 @@ class AppState extends ChangeNotifier {
 
   Future<void> toggleSaved(String id) async {
     if (!loggedIn) return;
-    if (!saved.add(id)) {
+    if (saved.add(id)) {
+      final event = events.where((e) => e.id == id).firstOrNull;
+      if (event != null) {
+        await _schedulePreferredReminders(event);
+      }
+    } else {
       saved.remove(id);
       await reminders.cancel(id);
       reminderIds.remove(id);
       await prefs.setStringList('reminders', reminderIds.toList());
+      await reminders.cancel(id, dayBefore: true);
+      dayBeforeReminderIds.remove(id);
+      await prefs.setStringList(
+        'dayBeforeReminders',
+        dayBeforeReminderIds.toList(),
+      );
     }
     await prefs.setStringList('saved', saved.toList());
     notifyListeners();
@@ -132,20 +157,67 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> toggleReminder(CulturalEvent event) async {
+  Future<bool> setReminderPreference({
+    required bool dayBefore,
+    required bool enabled,
+  }) async {
     if (!loggedIn) return false;
-    if (reminderIds.contains(event.id)) {
-      await reminders.cancel(event.id);
-      reminderIds.remove(event.id);
+    if (enabled && !await reminders.requestPermission()) return false;
+    final ids = dayBefore ? dayBeforeReminderIds : reminderIds;
+    if (dayBefore) {
+      dayRemindersEnabled = enabled;
     } else {
-      if (!await reminders.schedule(event)) return false;
-      saved.add(event.id);
-      reminderIds.add(event.id);
-      await prefs.setStringList('saved', saved.toList());
+      hourRemindersEnabled = enabled;
     }
-    await prefs.setStringList('reminders', reminderIds.toList());
+    await prefs.setBool(
+      dayBefore ? 'dayRemindersEnabled' : 'hourRemindersEnabled',
+      enabled,
+    );
+    if (enabled) {
+      for (final event in events.where((e) => saved.contains(e.id))) {
+        await _scheduleIfPossible(event, dayBefore: dayBefore);
+      }
+    } else {
+      for (final id in ids.toList()) {
+        await reminders.cancel(id, dayBefore: dayBefore);
+      }
+      ids.clear();
+    }
+    await prefs.setStringList(
+      dayBefore ? 'dayBeforeReminders' : 'reminders',
+      ids.toList(),
+    );
     notifyListeners();
     return true;
+  }
+
+  Future<void> _schedulePreferredReminders(CulturalEvent event) async {
+    if (dayRemindersEnabled) {
+      await _scheduleIfPossible(event, dayBefore: true);
+    }
+    if (hourRemindersEnabled) {
+      await _scheduleIfPossible(event, dayBefore: false);
+    }
+    await prefs.setStringList('reminders', reminderIds.toList());
+    await prefs.setStringList(
+      'dayBeforeReminders',
+      dayBeforeReminderIds.toList(),
+    );
+  }
+
+  Future<void> _scheduleIfPossible(
+    CulturalEvent event, {
+    required bool dayBefore,
+  }) async {
+    final ids = dayBefore ? dayBeforeReminderIds : reminderIds;
+    if (ids.contains(event.id)) return;
+    try {
+      if (await reminders.schedule(event, dayBefore: dayBefore)) {
+        ids.add(event.id);
+      }
+    } catch (_) {
+      // A saved event remains in the agenda if Android cannot schedule its alert.
+    }
   }
 
   Future<void> finishInterests() async {
@@ -188,6 +260,7 @@ class AppState extends ChangeNotifier {
     if (register) await credential.user!.updateDisplayName(displayName.trim());
     name = credential.user!.displayName ?? displayName;
     email = credential.user!.email;
+    await _loadProfileData();
     notifyListeners();
   }
 
@@ -224,7 +297,7 @@ class AppState extends ChangeNotifier {
                   .convert(utf8.encode('${account['salt']}:$password'))
                   .toString()) {
         throw StateError(
-          'Correo o contraseña incorrectos. Si aún no tienes una cuenta demo, regístrate aquí.',
+          'Correo o contraseña incorrectos. Si aún no tienes una cuenta, regístrate aquí.',
         );
       }
     }
@@ -234,12 +307,64 @@ class AppState extends ChangeNotifier {
     email = normalized;
     await _loadPersonalData();
     name = account['name'] as String;
+    for (final event in events.where((e) => saved.contains(e.id))) {
+      await _schedulePreferredReminders(event);
+    }
     await prefs.setString('demoName', name!);
     await prefs.setString('demoEmail', email!);
     notifyListeners();
   }
 
   String get _personalKey => 'demoPersonal:${email ?? 'legacy'}';
+
+  Future<void> setProfileAvatar(String? id) async {
+    if (!loggedIn) return;
+    profileAvatarId = id;
+    profilePhotoPath = null;
+    await _saveProfileData();
+    notifyListeners();
+  }
+
+  Future<void> setProfilePhoto(String path) async {
+    if (!loggedIn) return;
+    profilePhotoPath = path;
+    profileAvatarId = null;
+    await _saveProfileData();
+    notifyListeners();
+  }
+
+  Future<void> _saveProfileData() async {
+    if (profileAvatarId == null) {
+      await prefs.remove('profileAvatarId');
+    } else {
+      await prefs.setString('profileAvatarId', profileAvatarId!);
+    }
+    if (profilePhotoPath == null) {
+      await prefs.remove('profilePhotoPath');
+    } else {
+      await prefs.setString('profilePhotoPath', profilePhotoPath!);
+    }
+    await _savePersonalData();
+  }
+
+  Future<void> _loadProfileData() async {
+    final encoded = await prefs.getString(_personalKey);
+    final data = encoded == null
+        ? <String, dynamic>{}
+        : jsonDecode(encoded) as Map<String, dynamic>;
+    profileAvatarId = data['profileAvatarId'] as String?;
+    profilePhotoPath = data['profilePhotoPath'] as String?;
+    if (profileAvatarId == null) {
+      await prefs.remove('profileAvatarId');
+    } else {
+      await prefs.setString('profileAvatarId', profileAvatarId!);
+    }
+    if (profilePhotoPath == null) {
+      await prefs.remove('profilePhotoPath');
+    } else {
+      await prefs.setString('profilePhotoPath', profilePhotoPath!);
+    }
+  }
 
   Future<void> _savePersonalData() async {
     await prefs.setString(
@@ -251,6 +376,10 @@ class AppState extends ChangeNotifier {
         'drafts': drafts,
         'organizerApplication': organizerApplication,
         'interestsChosen': interestsChosen,
+        'profileAvatarId': profileAvatarId,
+        'profilePhotoPath': profilePhotoPath,
+        'hourRemindersEnabled': hourRemindersEnabled,
+        'dayRemindersEnabled': dayRemindersEnabled,
       }),
     );
   }
@@ -272,9 +401,13 @@ class AppState extends ChangeNotifier {
         ? null
         : Map<String, dynamic>.from(data['organizerApplication'] as Map);
     interestsChosen = data['interestsChosen'] as bool? ?? false;
+    profileAvatarId = data['profileAvatarId'] as String?;
+    profilePhotoPath = data['profilePhotoPath'] as String?;
+    hourRemindersEnabled = data['hourRemindersEnabled'] as bool? ?? false;
+    dayRemindersEnabled = data['dayRemindersEnabled'] as bool? ?? false;
     // Pending device notifications belong to the session that scheduled them.
     reminderIds = {};
-    nearbyEnabled = false;
+    dayBeforeReminderIds = {};
     await prefs.setStringList('saved', saved.toList());
     await prefs.setStringList('liked', liked.toList());
     await prefs.setStringList('interests', interests.toList());
@@ -288,27 +421,48 @@ class AppState extends ChangeNotifier {
       );
     }
     await prefs.setBool('interestsChosen', interestsChosen);
-    await prefs.setBool('nearby', false);
+    await prefs.setBool('hourRemindersEnabled', hourRemindersEnabled);
+    await prefs.setBool('dayRemindersEnabled', dayRemindersEnabled);
     await prefs.setStringList('reminders', []);
+    await prefs.setStringList('dayBeforeReminders', []);
+    if (profileAvatarId == null) {
+      await prefs.remove('profileAvatarId');
+    } else {
+      await prefs.setString('profileAvatarId', profileAvatarId!);
+    }
+    if (profilePhotoPath == null) {
+      await prefs.remove('profilePhotoPath');
+    } else {
+      await prefs.setString('profilePhotoPath', profilePhotoPath!);
+    }
   }
 
   Future<void> signOut() async {
     if (firebaseReady) await FirebaseAuth.instance.signOut();
-    if (!firebaseReady) {
-      await _savePersonalData();
-      for (final id in reminderIds) {
-        await reminders.cancel(id);
-      }
-      reminderIds = {};
-      await prefs.setStringList('reminders', []);
-      nearbyEnabled = false;
-      await prefs.setBool('nearby', false);
+    await _savePersonalData();
+    for (final id in reminderIds) {
+      await reminders.cancel(id);
     }
+    for (final id in dayBeforeReminderIds) {
+      await reminders.cancel(id, dayBefore: true);
+    }
+    reminderIds = {};
+    dayBeforeReminderIds = {};
+    await prefs.setStringList('reminders', []);
+    await prefs.setStringList('dayBeforeReminders', []);
     name = null;
     email = null;
+    profileAvatarId = null;
+    profilePhotoPath = null;
+    hourRemindersEnabled = false;
+    dayRemindersEnabled = false;
     organizerApplication = null;
     await prefs.remove('demoName');
     await prefs.remove('demoEmail');
+    await prefs.remove('profileAvatarId');
+    await prefs.remove('profilePhotoPath');
+    await prefs.remove('hourRemindersEnabled');
+    await prefs.remove('dayRemindersEnabled');
     notifyListeners();
   }
 
@@ -334,24 +488,6 @@ class AppState extends ChangeNotifier {
     );
     latitude = p.latitude;
     longitude = p.longitude;
-    notifyListeners();
-    if (loggedIn && nearbyEnabled) {
-      await reminders.nearby(
-        events
-            .where(
-              (e) =>
-                  e.start.isAfter(DateTime.now()) &&
-                  e.distanceFrom(latitude!, longitude!) <= 5,
-            )
-            .toList(),
-      );
-    }
-  }
-
-  Future<void> setNearby(bool enabled) async {
-    if (!loggedIn) return;
-    nearbyEnabled = enabled;
-    await prefs.setBool('nearby', enabled);
     notifyListeners();
   }
 
