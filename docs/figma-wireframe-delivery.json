@@ -1,0 +1,68 @@
+{
+  "fileKey": "48KlT102M8hfMZ7UyhXpnm",
+  "sessionId": "364039db-8011-4b2a-af26-265b914953e9",
+  "screens": {
+    "home": {
+      "id": "4:7",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 694
+    },
+    "detail": {
+      "id": "4:55",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 694
+    },
+    "map": {
+      "id": "4:95",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 730
+    },
+    "agenda": {
+      "id": "4:143",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 730
+    },
+    "profile": {
+      "id": "4:266",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 730
+    },
+    "filters": {
+      "id": "4:315",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 694
+    },
+    "login": {
+      "id": "4:369",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 694
+    },
+    "organizer": {
+      "id": "4:411",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 730
+    },
+    "saved": {
+      "id": "4:453",
+      "width": 390,
+      "height": 960,
+      "bodyHeight": 730
+    }
+  },
+  "linkCount": 56,
+  "editableNodes": 480,
+  "instances": 45,
+  "fonts": [
+    "Roboto",
+    "Lora"
+  ],
+  "note": "Georgia unavailable. Lora explicitly substituted. Navigation prototype; inputs and geolocation are illustrative."
+}
