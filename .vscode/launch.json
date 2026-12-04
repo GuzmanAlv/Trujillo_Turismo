@@ -19,6 +19,18 @@
       "program": "lib/main.dart",
       "flutterMode": "debug",
       "toolArgs": ["--dart-define=FIREBASE_ENABLED=false"]
+    },
+    {
+      "name": "Trama · Google Maps + administrador (demo)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define=FIREBASE_ENABLED=false",
+        "--dart-define=MAPS_ENABLED=true",
+        "--dart-define=DEMO_ADMIN_EMAIL=admin@example.test"
+      ]
     }
   ]
 }

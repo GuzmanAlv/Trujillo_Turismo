@@ -6,15 +6,22 @@ La vista de Google Maps ya está conectada a los filtros, marcadores, selección
 
 1. Crear un proyecto en [Google Cloud Console](https://console.cloud.google.com/), vincular una cuenta de facturación y habilitar **Maps SDK for Android**. Configurar alertas o cuotas de uso en Google Cloud.
 2. Crear una clave de API con restricción de aplicación **Android apps**. Agregar el paquete `pe.trujillo.cultura.trujillo_cultura` y la huella SHA-1 del certificado de firma. Restringir la clave a **Maps SDK for Android**.
-3. Para el certificado de desarrollo de este equipo, la huella SHA-1 es `2E:91:64:D1:64:9C:21:8E:7B:0F:F1:72:85:84:55:EC:96:BA:92:73` (obtenida de `C:\Users\PC\.android\debug.keystore`). Si se firma la app con otro certificado, agregar también la huella de ese certificado. Puede verificarse con `cd android; .\gradlew signingReport`.
-4. En una terminal PowerShell de Visual Studio Code, definir la clave solo para esa sesión y ejecutar:
+3. Para el certificado de depuración de la computadora `C:\Users\User`, la huella SHA-1 verificada el 4 de diciembre de 2026 es `0D:3E:D9:3A:78:E8:CE:EB:64:A9:AC:34:61:96:BB:55:32:43:93:75`. La huella cambia si se usa otra computadora o certificado. Para comprobar la del equipo actual en PowerShell:
+
+   ```powershell
+   keytool -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android | Select-String 'SHA1:'
+   ```
+
+4. En Visual Studio Code, crear `config/maps.local.properties` con una línea `MAPS_API_KEY=TU_CLAVE_RESTRINGIDA` (sin comillas). Este archivo está ignorado por Git. Seleccionar el teléfono como dispositivo y la configuración **Trama · Google Maps + administrador (demo)** en «Ejecutar y depurar», detener la sesión anterior y pulsar **F5**. Esta configuración activa `MAPS_ENABLED=true` y permite entrar como administrador demo con `admin@example.test`.
+
+   Como alternativa, en una terminal PowerShell de Visual Studio Code, definir la clave solo para esa sesión y ejecutar:
 
    ```powershell
    $env:MAPS_API_KEY = 'TU_CLAVE_RESTRINGIDA'
    flutter run --dart-define=MAPS_ENABLED=true
    ```
 
-   La variable de entorno entra al manifiesto Android durante la compilación mediante `android/app/build.gradle.kts`. No poner la clave en Git ni en `config/demo.example.json`. Al cerrar la terminal, se pierde la variable de sesión.
+   La variable de entorno o el archivo local entran al manifiesto Android durante la compilación mediante `android/app/build.gradle.kts`. No poner la clave en Git ni en `config/demo.example.json`. Al cerrar la terminal, se pierde la variable de sesión.
 
 5. En el teléfono, abrir **Cerca de mí**. Debe verse el mapa de Google con marcadores de eventos. «Usar mi ubicación» solicita ubicación solo al pulsarlo. Si el mapa queda vacío, revisar facturación, SDK habilitado, restricción de paquete/SHA-1, permiso de red y la clave usada en esa compilación.
 
