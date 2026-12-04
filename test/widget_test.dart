@@ -155,24 +155,58 @@ void main() {
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Quick filters toggle free events and reset', (tester) async {
+  testWidgets('Location and profile sit at the right edge of the header', (
+    tester,
+  ) async {
     await launch(tester, signedIn: true);
-    await tester.tap(find.text('Gratis'));
-    await tester.pumpAndSettle();
+    final profile = find.byTooltip('Tu perfil e intereses');
+    final location = find.text('Trujillo, Perú');
+    expect(tester.getTopRight(profile).dx, greaterThan(375));
     expect(
-      tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Gratis'))
-          .selected,
-      isTrue,
+      tester.getTopRight(location).dx,
+      lessThan(tester.getTopLeft(profile).dx),
     );
-    await tester.tap(find.text('Todos').first);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'Discover has no quick filters; free entry remains in filter sheet',
+    (tester) async {
+      await launch(tester, signedIn: true);
+      expect(find.widgetWithText(FilterChip, 'Gratis'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Danza'), findsNothing);
+      await tester.tap(find.byTooltip('Filtros'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Solo ingreso libre'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ver eventos'));
+      await tester.tap(find.text('Ver eventos'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(InputChip, 'Ingreso libre'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Filter sheet uses event categories instead of zones', (
+    tester,
+  ) async {
+    await launch(tester, signedIn: true);
+    await tester.tap(find.byTooltip('Filtros'));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Gratis'))
-          .selected,
-      isFalse,
+    expect(find.text('Categoría'), findsOneWidget);
+    expect(find.text('Zona'), findsNothing);
+    final danzaOption = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.widgetWithText(ChoiceChip, 'Danza'),
     );
+    await tester.ensureVisible(danzaOption);
+    await tester.tap(danzaOption);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(danzaOption).selected, isTrue);
+    await tester.ensureVisible(find.text('Ver eventos'));
+    await tester.tap(find.text('Ver eventos'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Danza'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Profile icon opens cartoon avatars and saves selection', (
@@ -214,7 +248,7 @@ void main() {
           .first,
     );
     expect(find.text('Un día antes'), findsOneWidget);
-    expect(find.text('Una hora antes'), findsOneWidget);
+    expect(find.text('Una hora antes', skipOffstage: false), findsOneWidget);
     expect(find.text('Avisos de eventos cercanos'), findsNothing);
   });
 }

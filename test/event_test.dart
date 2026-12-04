@@ -9,20 +9,24 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
-  test('Municipal flyers keep stated details and unknown prices', () async {
+  test('Municipal flyers use free admission confirmed by the user', () async {
     final flyers = flyerEvents();
     expect(flyers, hasLength(5));
     expect(flyers.map((e) => e.id).toSet(), hasLength(5));
     expect(
       flyers.every(
-        (e) => !e.illustrative && !e.priceKnown && e.approximateLocation,
+        (e) =>
+            !e.illustrative &&
+            e.priceKnown &&
+            e.price == 0 &&
+            e.approximateLocation,
       ),
       isTrue,
     );
-    expect(flyers.every((e) => e.priceLabel == 'Precio no informado'), isTrue);
+    expect(flyers.every((e) => e.priceLabel == 'Ingreso libre'), isTrue);
     expect(flyers.first.start, DateTime(2026, 12, 5, 9));
     expect(flyers.last.start, DateTime(2026, 12, 5, 8));
-    expect(filterEvents(flyers, freeOnly: true), isEmpty);
+    expect(filterEvents(flyers, freeOnly: true), hasLength(5));
     expect(
       filterEvents([
         ...events,

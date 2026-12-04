@@ -411,16 +411,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 2.º piso',
     organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
     description:
-        'Clausura de los talleres de Aprendiendo a leer, Comprensión lectora y Oratoria. El flyer no indica precio ni requisitos de ingreso.',
+        'Clausura de los talleres de Aprendiendo a leer, Comprensión lectora y Oratoria. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 9),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/clausura-lectura-cover.webp',
     source:
-        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+        'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'clausura-musica-2026',
@@ -429,16 +429,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Biblioteca Municipal de Trujillo · Piscina Gildemeister, 3.er piso',
     organizer: 'Gerencia de Educación, Cultura, Juventud y Deportes · MPT',
     description:
-        'Presentación de clausura del Taller de Música. El flyer no indica precio ni requisitos de ingreso.',
+        'Presentación de clausura del Taller de Música. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 4, 19, 30),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/clausura-musica-cover.webp',
     source:
-        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+        'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'adiestramiento-canino-2026',
@@ -447,16 +447,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Parque Divino Maestro · Trujillo',
     organizer: 'Municipalidad Provincial de Trujillo',
     description:
-        'Taller de adiestramiento canino anunciado para el viernes 4 de diciembre a las 3:00 p. m. El flyer no indica precio, requisitos ni dirección precisa del parque.',
+        'Taller de adiestramiento canino anunciado para el viernes 4 de diciembre a las 3:00 p. m. El flyer no indica requisitos ni dirección precisa del parque.',
     start: DateTime(2026, 12, 4, 15),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/adiestramiento-canino-cover.webp',
     source:
-        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+        'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'ceramica-cultural-2026',
@@ -465,16 +465,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'CECAT Trujillo · Centro de Capacitación Técnica e Innovación',
     organizer: 'Subgerencia de Desarrollo Empresarial y Turismo · MPT',
     description:
-        'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido. Precio no informado.',
+        'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido.',
     start: DateTime(2026, 12, 7, 9),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/ceramica-cultural-cover.webp',
     source:
-        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+        'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'festival-karate-2026',
@@ -483,16 +483,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Piscina Gildemeister · Trujillo',
     organizer: 'Subgerencia de Juventud y Deportes · MPT',
     description:
-        'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica precio ni requisitos de ingreso.',
+        'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 8),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/festival-karate-cover.webp',
     source:
-        'Flyer de la Municipalidad Provincial de Trujillo proporcionado por el usuario',
+        'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
   ),
 ];
 

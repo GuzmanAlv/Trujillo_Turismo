@@ -60,21 +60,6 @@ class _HomeShellState extends State<HomeShell> {
             child: SafeArea(
               child: Column(
                 children: [
-                  if (state.demoCatalog)
-                    Container(
-                      width: double.infinity,
-                      color: const Color(0xFFF0EBDF),
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: const Text(
-                        'EVENTOS DE FLYERS  ·  Eventos ilustrativos',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1,
-                          color: muted,
-                        ),
-                      ),
-                    ),
                   if (state.startupMessage != null)
                     MaterialBanner(
                       content: Text(state.startupMessage!),
@@ -152,10 +137,8 @@ class DiscoverView extends StatefulWidget {
 class _DiscoverViewState extends State<DiscoverView> {
   String query = '';
   String? category;
-  String? area;
   double? maxPrice;
   bool free = false, upcoming = true;
-  bool nearOnly = false;
   DateTime? date;
   final search = TextEditingController();
   @override
@@ -175,11 +158,7 @@ class _DiscoverViewState extends State<DiscoverView> {
       category: category,
       freeOnly: free,
       maxPrice: maxPrice,
-      area: area,
       day: date,
-      lat: nearOnly ? s.latitude : null,
-      lng: nearOnly ? s.longitude : null,
-      radius: nearOnly ? 5 : null,
       interests: s.loggedIn ? s.interests : <String>{},
       liked: s.loggedIn ? s.liked : <String>{},
     );
@@ -200,18 +179,11 @@ class _DiscoverViewState extends State<DiscoverView> {
         key: const PageStorageKey('feed'),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+            padding: const EdgeInsets.fromLTRB(24, 22, 8, 0),
             sliver: SliverList.list(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: gold,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
                       Container(
@@ -271,109 +243,61 @@ class _DiscoverViewState extends State<DiscoverView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 23),
-                const Eyebrow('Descubre cerca de ti'),
-                const SizedBox(height: 8),
-                Text(
-                  '¿Qué hacemos\nhoy?',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 17),
-                TextField(
-                  controller: search,
-                  onChanged: (v) => setState(() => query = v),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar actividades en Trujillo',
-                    prefixIcon: const Icon(Icons.search_rounded, color: muted),
-                    suffixIcon: IconButton(
-                      tooltip: 'Filtros',
-                      onPressed: showFilters,
-                      icon: Badge(
-                        isLabelVisible:
-                            free ||
-                            date != null ||
-                            area != null ||
-                            maxPrice != null,
-                        child: const Icon(Icons.tune_rounded, color: terra),
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 23),
+                      const Eyebrow('Descubre cerca de ti'),
+                      const SizedBox(height: 8),
+                      Text(
+                        '¿Qué hacemos\nhoy?',
+                        style: Theme.of(context).textTheme.headlineLarge,
                       ),
-                    ),
+                      const SizedBox(height: 17),
+                      TextField(
+                        controller: search,
+                        onChanged: (v) => setState(() => query = v),
+                        decoration: InputDecoration(
+                          hintText: 'Buscar actividades en Trujillo',
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: muted,
+                          ),
+                          suffixIcon: IconButton(
+                            tooltip: 'Filtros',
+                            onPressed: showFilters,
+                            icon: Badge(
+                              isLabelVisible:
+                                  free ||
+                                  date != null ||
+                                  category != null ||
+                                  maxPrice != null,
+                              child: const Icon(
+                                Icons.tune_rounded,
+                                color: terra,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 13),
               ],
             ),
           ),
-          SliverToBoxAdapter(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
-                children: [
-                  quickChip(
-                    'Todos',
-                    date == null && !free && !nearOnly && category == null,
-                    () {
-                      setState(() {
-                        date = null;
-                        free = false;
-                        nearOnly = false;
-                        nearOnly = false;
-                        category = null;
-                      });
-                    },
-                  ),
-                  quickChip(
-                    'Hoy',
-                    date != null && sameDay(date!, DateTime.now()),
-                    () {
-                      setState(
-                        () => date =
-                            date != null && sameDay(date!, DateTime.now())
-                            ? null
-                            : DateTime.now(),
-                      );
-                    },
-                  ),
-                  quickChip('Gratis', free, () => setState(() => free = !free)),
-                  quickChip('Cerca', nearOnly, () async {
-                    if (nearOnly) {
-                      setState(() => nearOnly = false);
-                      return;
-                    }
-                    try {
-                      await widget.state.locate();
-                      if (mounted) {
-                        setState(() => nearOnly = true);
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        toast(
-                          this.context,
-                          e is StateError
-                              ? e.message.toString()
-                              : 'No pudimos consultar tu ubicación.',
-                        );
-                      }
-                    }
-                  }),
-                  const SizedBox(width: 7),
-                  for (int i = 0; i < categories.length; i++)
-                    categoryChip(
-                      categories[i],
-                      categories[i],
-                      categoryIcons[i],
-                    ),
-                ],
-              ),
-            ),
-          ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (free || date != null || area != null || maxPrice != null)
+                  if (free ||
+                      date != null ||
+                      category != null ||
+                      maxPrice != null)
                     Wrap(
                       spacing: 8,
                       children: [
@@ -387,10 +311,10 @@ class _DiscoverViewState extends State<DiscoverView> {
                             label: Text(shortDate(date!)),
                             onDeleted: () => setState(() => date = null),
                           ),
-                        if (area != null)
+                        if (category != null)
                           InputChip(
-                            label: Text(area!),
-                            onDeleted: () => setState(() => area = null),
+                            label: Text(category!),
+                            onDeleted: () => setState(() => category = null),
                           ),
                         if (maxPrice != null)
                           InputChip(
@@ -491,42 +415,6 @@ class _DiscoverViewState extends State<DiscoverView> {
     );
   }
 
-  Widget categoryChip(String title, String? value, IconData icon) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(
-      label: Text(title),
-      avatar: Icon(icon, size: 16, color: category == value ? cream : ink),
-      selected: category == value,
-      showCheckmark: false,
-      selectedColor: ink,
-      backgroundColor: cream,
-      side: const BorderSide(color: line),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        color: category == value ? cream : ink,
-        fontWeight: FontWeight.w600,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      onSelected: (_) => setState(() => category = value),
-    ),
-  );
-  Widget quickChip(String title, bool selected, VoidCallback action) => Padding(
-    padding: const EdgeInsets.only(right: 7),
-    child: FilterChip(
-      label: Text(title),
-      selected: selected,
-      onSelected: (_) => action(),
-      selectedColor: terra,
-      checkmarkColor: Colors.white,
-      labelStyle: TextStyle(
-        color: selected ? Colors.white : ink,
-        fontWeight: FontWeight.w700,
-      ),
-      backgroundColor: Colors.white,
-      side: const BorderSide(color: line),
-    ),
-  );
   void showFilters() {
     showModalBottomSheet<void>(
       context: context,
@@ -534,116 +422,118 @@ class _DiscoverViewState extends State<DiscoverView> {
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Tu plan, a tu manera',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 16),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Solo ingreso libre'),
-                  value: free,
-                  onChanged: (v) {
-                    setState(() => free = v);
-                    update(() {});
-                  },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Solo próximos eventos'),
-                  value: upcoming,
-                  onChanged: (v) {
-                    setState(() => upcoming = v);
-                    update(() {});
-                  },
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(
-                    date == null ? 'Cualquier fecha' : shortDate(date!),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Tu plan, a tu manera',
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    final selected = await showDatePicker(
-                      context: context,
-                      initialDate: date ?? DateTime.now(),
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2040),
-                    );
-                    if (selected != null) {
-                      setState(() => date = selected);
+                  const SizedBox(height: 16),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Solo ingreso libre'),
+                    value: free,
+                    onChanged: (v) {
+                      setState(() => free = v);
                       update(() {});
-                    }
-                  },
-                ),
-                const SizedBox(height: 16),
-                const Text('Presupuesto máximo'),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final price in <double?>[null, 30, 60])
-                      ChoiceChip(
-                        label: Text(
-                          price == null ? 'Todos' : 'Hasta S/ ${price.toInt()}',
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Solo próximos eventos'),
+                    value: upcoming,
+                    onChanged: (v) {
+                      setState(() => upcoming = v);
+                      update(() {});
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: Text(
+                      date == null ? 'Cualquier fecha' : shortDate(date!),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final selected = await showDatePicker(
+                        context: context,
+                        initialDate: date ?? DateTime.now(),
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2040),
+                      );
+                      if (selected != null) {
+                        setState(() => date = selected);
+                        update(() {});
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Presupuesto máximo'),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final price in <double?>[null, 30, 60])
+                        ChoiceChip(
+                          label: Text(
+                            price == null
+                                ? 'Todos'
+                                : 'Hasta S/ ${price.toInt()}',
+                          ),
+                          selected: maxPrice == price,
+                          onSelected: (_) {
+                            setState(() => maxPrice = price);
+                            update(() {});
+                          },
                         ),
-                        selected: maxPrice == price,
-                        onSelected: (_) {
-                          setState(() => maxPrice = price);
-                          update(() {});
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Text('Zona'),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final zone in <String?>[
-                      null,
-                      'Centro',
-                      'Huanchaco',
-                      'Víctor Larco',
-                    ])
-                      ChoiceChip(
-                        label: Text(zone ?? 'Todas'),
-                        selected: area == zone,
-                        onSelected: (_) {
-                          setState(() => area = zone);
-                          update(() {});
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Ver eventos'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      date = null;
-                      free = false;
-                      area = null;
-                      maxPrice = null;
-                      category = null;
-                      upcoming = true;
-                      query = '';
-                      search.clear();
-                    });
-                    Navigator.pop(ctx);
-                  },
-                  child: const Text('Restablecer filtros'),
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Categoría'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final value in <String?>[null, ...categories])
+                        ChoiceChip(
+                          label: Text(value ?? 'Todas'),
+                          selected: category == value,
+                          onSelected: (_) {
+                            setState(() => category = value);
+                            update(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Ver eventos'),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        date = null;
+                        free = false;
+                        maxPrice = null;
+                        category = null;
+                        upcoming = true;
+                        query = '';
+                        search.clear();
+                      });
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text('Restablecer filtros'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

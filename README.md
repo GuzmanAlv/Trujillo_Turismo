@@ -13,7 +13,7 @@ Vista previa en navegador: `flutter run -d chrome`. Compilar Android: `flutter b
 
 Para una APK de demostración más ligera en teléfonos ARM de 64 bits: `flutter build apk --release --target-platform android-arm64`. El resultado está en `build/app/outputs/flutter-apk/app-release.apk`. Las portadas locales usan WebP para reducir el tamaño de descarga; esta optimización por sí sola no demuestra una reducción del consumo de batería, que debe medirse en el dispositivo.
 
-La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identificados como tales y cinco eventos transcritos de flyers municipales proporcionados por el usuario. En estos últimos el precio no se indica y los marcadores son aproximados. No hay importación de publicaciones reales de Facebook o Instagram ni verificación automática de cambios.
+La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identificados como tales y cinco eventos transcritos de flyers municipales proporcionados por el usuario. Estos cinco figuran como «Ingreso libre» por información proporcionada por el usuario; los flyers no indican el precio. Sus marcadores son aproximados. No hay importación de publicaciones reales de Facebook o Instagram ni verificación automática de cambios.
 
 ## Funcionalidades
 
