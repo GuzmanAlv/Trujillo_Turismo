@@ -7,6 +7,32 @@ import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
 
 void main() {
+  testWidgets('Administrator sees the review entry near the top of profile', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final state = AppState(store: MemoryStore());
+    await state.initialize();
+    await state.demoLogin('Admin');
+    state.editorial.admin = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ProfileView(state: state)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final entry = find.text('Administración');
+    expect(entry, findsOneWidget);
+    expect(tester.getTopLeft(entry).dy, lessThan(700));
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('Solicitudes de organizador'), findsOneWidget);
+    state.dispose();
+  });
+
   testWidgets('Organizer can send a draft only after approval', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

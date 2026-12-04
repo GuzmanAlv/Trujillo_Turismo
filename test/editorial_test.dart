@@ -1,9 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trujillo_cultura/src/editorial.dart';
 import 'package:trujillo_cultura/src/routes.dart';
+import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('Demo administrator role follows the configured email', () async {
+    const configuredEmail = String.fromEnvironment('DEMO_ADMIN_EMAIL');
+    final state = AppState(store: MemoryStore());
+    await state.initialize();
+    await state.authenticateDemo(
+      'admin@example.test',
+      'clave-demo',
+      register: true,
+      displayName: 'Admin',
+    );
+    expect(state.isAdministrator, configuredEmail == 'admin@example.test');
+    state.dispose();
+  });
+
   Map<String, dynamic> event() => {
     'title': 'Festival',
     'organizer': 'Cultura Norte',

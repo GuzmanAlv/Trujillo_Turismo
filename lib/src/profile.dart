@@ -309,6 +309,19 @@ class ProfileView extends StatelessWidget {
                 ],
               ),
             ),
+            if (state.isAdministrator) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminView(state: state),
+                  ),
+                ),
+                icon: const Icon(Icons.admin_panel_settings),
+                label: const Text('Administración'),
+              ),
+            ],
             const SizedBox(height: 28),
             Text(
               'Lo que te mueve',
@@ -452,17 +465,6 @@ class ProfileView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            if (state.isAdministrator)
-              FilledButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => AdminView(state: state),
-                  ),
-                ),
-                icon: const Icon(Icons.admin_panel_settings),
-                label: const Text('Administración'),
-              ),
             const WovenBand(),
             if (AppState.mapsEnabled)
               Center(
