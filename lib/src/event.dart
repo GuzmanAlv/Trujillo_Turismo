@@ -423,6 +423,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/clausura-lectura-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.facebook.com/share/p/18UycA8yLz/',
   ),
   CulturalEvent(
     id: 'clausura-musica-2026',
@@ -441,6 +442,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/clausura-musica-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.facebook.com/share/p/1AGW4yxcgN/',
   ),
   CulturalEvent(
     id: 'adiestramiento-canino-2026',
@@ -459,6 +461,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/adiestramiento-canino-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.facebook.com/share/p/14vkrZ16gCZ/',
   ),
   CulturalEvent(
     id: 'ceramica-cultural-2026',
@@ -477,6 +480,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/ceramica-cultural-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.facebook.com/share/p/19yUtNfbdw/',
   ),
   CulturalEvent(
     id: 'festival-karate-2026',
