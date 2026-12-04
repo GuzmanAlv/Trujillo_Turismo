@@ -3,14 +3,12 @@
 Aplicación móvil Flutter para centralizar la difusión cultural de Trujillo, Perú. Identidad visual terracota, crema y verde; ilustraciones vectoriales originales inspiradas en danza, cerámica, música y arquitectura de la costa norte. El nombre Trama es provisional.
 
 ## Ejecutar la demo
-
 Requiere Flutter 3.44 o compatible con Dart 3.12 y Android SDK (Android 7/API 24 o posterior).
 
 ```sh
 flutter pub get
 flutter run
 ```
-
 Vista previa en navegador: `flutter run -d chrome`. Compilar Android: `flutter build apk --debug`. El APK se genera en `build/app/outputs/flutter-apk/app-debug.apk`. La configuración de release todavía usa firma de desarrollo; configurar firma propia antes de publicar.
 
 Para una APK de demostración más ligera en teléfonos ARM de 64 bits: `flutter build apk --release --target-platform android-arm64`. El resultado está en `build/app/outputs/flutter-apk/app-release.apk`. Las portadas locales usan WebP para reducir el tamaño de descarga; esta optimización por sí sola no demuestra una reducción del consumo de batería, que debe medirse en el dispositivo.
