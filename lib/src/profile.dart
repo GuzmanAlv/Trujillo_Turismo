@@ -623,14 +623,15 @@ class _LoginViewState extends State<LoginView> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.hub_outlined, color: accent, size: 28),
+                      const TramaMark(size: 32),
                       const SizedBox(width: 8),
                       const Text(
                         'trama',
                         style: TextStyle(
-                          fontFamily: 'Georgia',
+                          fontFamily: 'Arial',
                           fontSize: 27,
                           fontWeight: FontWeight.bold,
+                          letterSpacing: -1,
                           color: ink,
                         ),
                       ),

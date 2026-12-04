@@ -188,52 +188,55 @@ class _DiscoverViewState extends State<DiscoverView> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: terra,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.hub_outlined,
-                          color: cream,
-                          size: 23,
-                        ),
-                      ),
+                      const TramaMark(size: 36),
                       const SizedBox(width: 9),
-                      const Expanded(
-                        child: Text(
-                          'trama',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Arial',
-                            fontSize: 29,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -1,
-                            color: ink,
+                      const Text(
+                        'trama',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Arial',
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -1,
+                          color: ink,
+                        ),
+                      ),
+                      const Spacer(),
+                      Tooltip(
+                        message: 'Trujillo, Perú',
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: line),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                color: terra,
+                                size: 16,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Trujillo',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: ink,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.location_on_outlined,
-                        color: terra,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 3),
-                      const Flexible(
-                        child: Text(
-                          'Trujillo, Perú',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 6),
                       IconButton(
                         onPressed: widget.onProfile,
                         tooltip: 'Tu perfil e intereses',

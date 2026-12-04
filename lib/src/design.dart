@@ -21,6 +21,58 @@ const categoryIcons = [
   Icons.sports_martial_arts_outlined,
 ];
 
+class TramaMark extends StatelessWidget {
+  final double size;
+  const TramaMark({super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _TramaMarkPainter(),
+      child: Semantics(label: 'Logo de Trama'),
+    ),
+  );
+}
+
+class _TramaMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 108, size.height / 108);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(8, 8, 92, 92),
+        const Radius.circular(20),
+      ),
+      Paint()..color = terra,
+    );
+    final thread = Paint()
+      ..color = gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(28, 72)
+        ..cubicTo(40, 72, 43, 59, 54, 59)
+        ..cubicTo(65, 59, 69, 72, 81, 72),
+      thread,
+    );
+    final letter = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(54, 31), const Offset(54, 79), letter);
+    canvas.drawLine(const Offset(30, 31), const Offset(78, 31), letter);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 ThemeData tramaTheme() => ThemeData(
   useMaterial3: true,
   scaffoldBackgroundColor: cream,

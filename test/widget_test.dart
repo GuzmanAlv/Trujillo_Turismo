@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trujillo_cultura/src/app.dart';
+import 'package:trujillo_cultura/src/design.dart';
 import 'package:trujillo_cultura/src/profile.dart';
 import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
@@ -160,8 +161,10 @@ void main() {
   ) async {
     await launch(tester, signedIn: true);
     final profile = find.byTooltip('Tu perfil e intereses');
-    final location = find.text('Trujillo, Perú');
+    final location = find.text('Trujillo');
+    expect(find.byType(TramaMark), findsOneWidget);
     expect(tester.getTopRight(profile).dx, greaterThan(375));
+    expect(tester.getTopLeft(location).dx, greaterThan(220));
     expect(
       tester.getTopRight(location).dx,
       lessThan(tester.getTopLeft(profile).dx),
