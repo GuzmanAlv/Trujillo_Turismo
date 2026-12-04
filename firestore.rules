@@ -1,13 +1,62 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /events/{eventId} {
-      allow read: if resource.data.published == true;
-      // Catalog publication is server/admin-only. Clients cannot self-publish.
-      allow write: if false;
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function owner(d) { return signedIn() && d.ownerId == request.auth.uid; }
+    function organizer() { return signedIn() && exists(/databases/$(database)/documents/roles/$(request.auth.uid)) && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.organizer == true; }
+    function validEvent(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.organizer is string && d.organizer.size() > 0
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 10000
+        && d.venue is string && d.venue.size() > 0
+        && d.category in ['Danza','Música','Arte','Gastronomía','Teatro','Patrimonio','Educación','Mascotas','Deportes']
+        && d.start is string && d.start.size() >= 19
+        && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+        && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+        && d.price is number && d.price >= 0;
     }
-    match /{document=**} {
-      allow read, write: if false;
+    match /roles/{uid} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['organizer'])
+        && request.resource.data.organizer == true
+        && getAfter(/databases/$(database)/documents/organizerApplications/$(uid)).data.status == 'approved';
     }
+    match /organizerApplications/{uid} {
+      allow read: if admin() || owner(resource.data);
+      allow create: if owner(request.resource.data) && uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.organization is string && request.resource.data.organization.size() > 0
+        && request.resource.data.keys().hasOnly(['ownerId','organization','contact','description','phone','email','website','status','submittedAt']);
+      allow update: if (admin() && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id','status','reviewNote','reviewedBy','reviewedAt']))
+        || (owner(resource.data) && uid == request.auth.uid && resource.data.status == 'rejected'
+          && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.status == 'pending'
+          && request.resource.data.organization is string && request.resource.data.organization.size() > 0
+          && request.resource.data.keys().hasOnly(['ownerId','organization','contact','description','phone','email','website','status','submittedAt']));
+    }
+    match /eventSubmissions/{id} {
+      allow read: if admin() || owner(resource.data);
+      allow create: if owner(request.resource.data) && request.resource.data.status == 'draft';
+      allow update: if (owner(resource.data) && request.resource.data.ownerId == resource.data.ownerId
+        && resource.data.status in ['draft','rejected']
+        && (request.resource.data.status == 'draft' || (request.resource.data.status == 'pending' && (organizer() || admin()) && validEvent(request.resource.data)))
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reviewedBy','reviewedAt']))
+        || (admin() && resource.data.status == 'pending'
+          && request.resource.data.status in ['published','rejected']
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id','status','reviewNote','reviewedBy','reviewedAt']));
+    }
+    match /events/{id} {
+      allow read: if resource.data.published == true || admin();
+      allow create: if admin() && validEvent(request.resource.data)
+        && request.resource.data.published == true
+        && getAfter(/databases/$(database)/documents/eventSubmissions/$(id)).data.status == 'published';
+    }
+    match /{document=**} { allow read, write: if false; }
   }
 }

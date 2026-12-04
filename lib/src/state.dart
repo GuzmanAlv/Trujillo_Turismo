@@ -6,11 +6,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'storage.dart';
+import 'editorial.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'event.dart';
 import 'services.dart';
@@ -19,6 +21,101 @@ class AppState extends ChangeNotifier {
   AppState({LocalStore? store, ReminderService? reminderService})
     : prefs = store ?? PreferencesStore(),
       reminders = reminderService ?? ReminderService();
+  late final EditorialRepository editorial = EditorialRepository(prefs);
+  bool get isAdministrator => loggedIn && editorial.admin;
+  bool get isOrganizer => loggedIn && editorial.organizer;
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
+  static Future<void>? _googleInitialization;
+  bool get googleSignInAvailable =>
+      firebaseReady &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      googleWebClientId.isNotEmpty;
+
+  Future<bool> authenticateGoogle() async {
+    if (!googleSignInAvailable) {
+      throw StateError('El acceso con Google no está configurado.');
+    }
+    try {
+      await (_googleInitialization ??= GoogleSignIn.instance.initialize(
+        serverClientId: googleWebClientId,
+      ));
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw StateError('Google no devolvió una sesión válida.');
+      }
+      final credential = await FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      await _savePersonalData();
+      name = credential.user!.displayName ?? 'Explorador';
+      email = credential.user!.email;
+      await _loadPersonalData();
+      await refreshEditorial();
+      for (final event in events.where((e) => saved.contains(e.id))) {
+        await _schedulePreferredReminders(event);
+      }
+      notifyListeners();
+      return true;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      throw StateError(
+        'No pudimos entrar con Google. Revisa la conexión e inténtalo de nuevo.',
+      );
+    }
+  }
+
+  Future<void> refreshEditorial() async {
+    editorial.database = firebaseReady ? FirebaseFirestore.instance : null;
+    final user = firebaseReady ? FirebaseAuth.instance.currentUser : null;
+    editorial.admin = false;
+    editorial.organizer = false;
+    final legacyDrafts = List<Map<String, dynamic>>.of(drafts);
+    final legacyApplication = organizerApplication;
+    final token = await user?.getIdTokenResult(true);
+    const demoAdmin = String.fromEnvironment('DEMO_ADMIN_EMAIL');
+    await editorial.refresh(
+      loggedIn ? (user?.uid ?? email ?? name) : null,
+      isAdmin: firebaseReady
+          ? (token?.claims?['admin'] == true)
+          : !live && demoAdmin.isNotEmpty && email == demoAdmin.toLowerCase(),
+    );
+    if (!firebaseReady && editorial.userId != null) {
+      final migrationKey = 'editorialMigrated:${editorial.userId!}';
+      if (await prefs.getBool(migrationKey) != true) {
+        if (editorial.applications.isEmpty && legacyApplication != null) {
+          await editorial.apply({
+            ...legacyApplication,
+            'description':
+                legacyApplication['description'] ??
+                legacyApplication['activity'] ??
+                '',
+            'website':
+                legacyApplication['website'] ??
+                legacyApplication['evidence'] ??
+                '',
+          });
+        }
+        if (editorial.submissions.isEmpty) {
+          for (final draft in legacyDrafts.where((d) => d['id'] == null)) {
+            await editorial.save(draft);
+          }
+        }
+        await prefs.setBool(migrationKey, true);
+      }
+    }
+    organizerApplication = editorial.applications
+        .where((a) => a['ownerId'] == editorial.userId)
+        .firstOrNull;
+    drafts = editorial.submissions
+        .where((d) => d['ownerId'] == editorial.userId)
+        .toList();
+    notifyListeners();
+  }
+
   static const live = bool.fromEnvironment('FIREBASE_ENABLED');
   static const mapsEnabled = bool.fromEnvironment('MAPS_ENABLED');
   final LocalStore prefs;
@@ -98,11 +195,19 @@ class AppState extends ChangeNotifier {
         final user = FirebaseAuth.instance.currentUser;
         name = user == null ? null : (user.displayName ?? 'Explorador');
         email = user?.email;
-        await refreshEvents();
       } catch (_) {
         startupMessage =
             'No se pudo conectar con Firebase. Mostramos la agenda de ejemplo.';
       }
+    }
+    try {
+      await refreshEditorial();
+      await refreshEvents();
+    } catch (_) {
+      editorial.admin = false;
+      editorial.organizer = false;
+      startupMessage =
+          'No se pudo actualizar el catálogo o tus permisos. Revisa la conexión e inténtalo nuevamente.';
     }
   }
 
@@ -116,6 +221,10 @@ class AppState extends ChangeNotifier {
           .map((d) => CulturalEvent.fromJson(d.id, d.data()))
           .toList();
       demoCatalog = false;
+    } else {
+      final published = await editorial.publishedLocal();
+      events.removeWhere((e) => published.any((p) => p.id == e.id));
+      events.addAll(published);
     }
     notifyListeners();
   }
@@ -230,6 +339,7 @@ class AppState extends ChangeNotifier {
   Future<void> demoLogin(String displayName) async {
     name = displayName.trim().isEmpty ? 'Explorador' : displayName.trim();
     await prefs.setString('demoName', name!);
+    await refreshEditorial();
     notifyListeners();
   }
 
@@ -240,6 +350,11 @@ class AppState extends ChangeNotifier {
     required String displayName,
   }) async {
     if (!firebaseReady) {
+      if (live) {
+        throw StateError(
+          'Firebase no está disponible. Revisa la conexión y configuración.',
+        );
+      }
       await authenticateDemo(
         emailInput,
         password,
@@ -261,6 +376,7 @@ class AppState extends ChangeNotifier {
     name = credential.user!.displayName ?? displayName;
     email = credential.user!.email;
     await _loadProfileData();
+    await refreshEditorial();
     notifyListeners();
   }
 
@@ -312,6 +428,7 @@ class AppState extends ChangeNotifier {
     }
     await prefs.setString('demoName', name!);
     await prefs.setString('demoEmail', email!);
+    await refreshEditorial();
     notifyListeners();
   }
 
@@ -439,6 +556,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     if (firebaseReady) await FirebaseAuth.instance.signOut();
+    if (_googleInitialization != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        /* Firebase session is already closed. */
+      }
+    }
     await _savePersonalData();
     for (final id in reminderIds) {
       await reminders.cancel(id);
@@ -463,6 +587,7 @@ class AppState extends ChangeNotifier {
     await prefs.remove('profilePhotoPath');
     await prefs.remove('hourRemindersEnabled');
     await prefs.remove('dayRemindersEnabled');
+    await refreshEditorial();
     notifyListeners();
   }
 
@@ -493,22 +618,34 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveDraft(Map<String, dynamic> draft) async {
     if (!loggedIn) return;
-    drafts.add({...draft, 'createdAt': DateTime.now().toIso8601String()});
-    await prefs.setString('drafts', jsonEncode(drafts));
-    notifyListeners();
+    await editorial.save(draft);
+    await refreshEditorial();
   }
 
   Future<void> applyAsOrganizer(Map<String, dynamic> application) async {
-    if (!loggedIn) return;
-    organizerApplication = {
-      ...application,
-      'status': 'Pendiente de revisión',
-      'submittedAt': DateTime.now().toIso8601String(),
-    };
-    await prefs.setString(
-      'organizerApplication',
-      jsonEncode(organizerApplication),
+    if (!loggedIn) throw StateError('Inicia sesión para continuar.');
+    await editorial.apply(application);
+    await refreshEditorial();
+  }
+
+  Future<void> submitDraft(String id) async {
+    await editorial.submit(id);
+    await refreshEditorial();
+  }
+
+  Future<void> reviewEditorial(
+    String id, {
+    required bool application,
+    required bool approve,
+    String note = '',
+  }) async {
+    await editorial.review(
+      id,
+      application: application,
+      approve: approve,
+      note: note,
     );
-    notifyListeners();
+    await refreshEditorial();
+    await refreshEvents();
   }
 }

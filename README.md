@@ -19,7 +19,7 @@ La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identific
 
 - Catálogo demo de 18 eventos ficticios más 5 eventos procedentes de flyers: lectura, música, adiestramiento canino, cerámica y karate. Las imágenes están incluidas como recursos locales; el mapa necesita internet.
 
-- Inicio con ilustración generada de Trujillo y formulario de correo y contraseña. Incluye ingreso, registro con nombre y confirmación de contraseña y exploración como invitado. No incluye Google ni recuperación de contraseña. Las sesiones existentes abren directamente el catálogo.
+- Inicio con ilustración generada de Trujillo y formulario de correo y contraseña. Incluye ingreso, registro con nombre y confirmación de contraseña y exploración como invitado. Incluye «Continuar con Google» en Android cuando Firebase y el cliente OAuth están configurados; no incluye recuperación de contraseña. Las sesiones existentes abren directamente el catálogo.
 - Los invitados pueden buscar eventos, consultar detalles y cómo llegar. Agenda, calendario personal, me gusta, recordatorios, intereses y borradores requieren acceso. Un guardado iniciado como invitado continúa después del acceso y de la selección inicial de intereses. Los datos personales siguen siendo locales al dispositivo, sin sincronización por cuenta.
 - Feed vertical con categorías, búsqueda sin distinción de tildes, fecha, eventos próximos y entrada libre; detalle, origen y copiar información para compartir.
 - Recomendaciones locales y explicables: 2 puntos por categoría de interés y 1 por categoría de un evento marcado como me gusta. Desempate cronológico.
@@ -30,7 +30,7 @@ La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identific
 - Ubicación bajo demanda, distancia geodésica y filtro de 5 km. La app no envía avisos al caminar cerca de un lugar ni rastrea la ubicación en segundo plano.
 - Mapa real e interactivo de OpenStreetMap con marcadores de eventos de muestra y ubicación bajo demanda. Requiere internet; los eventos y sus coordenadas siguen siendo ilustrativos. Enlaces externos de rutas a pie y transporte público.
 - Registro e ingreso demo con correo y contraseña de prueba, guardados solo en el teléfono. La contraseña no se almacena como texto: se guarda un hash SHA-256 con sal aleatoria para esta demostración local; no sustituye la autenticación de producción. Firebase Authentication con correo/contraseña sigue preparado para activación.
-- Propuestas de organizadores guardadas como borradores locales. No se publican ni se cobran promociones.
+- Organizadores: solicitudes, borradores editables y envío a revisión. Administradores: aprobación/rechazo de organizadores y publicación/rechazo de eventos. Demo local y Firestore con permisos. No se cobran promociones.
 
 ## Estructura
 
@@ -50,7 +50,7 @@ La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identific
 2. Activar Authentication > Email/Password y crear Firestore.
 3. Copiar `config/demo.example.json` a `config/local.json` (ignorado por Git). Completar API key, app ID, sender ID y project ID del proyecto Firebase y establecer `FIREBASE_ENABLED` en `true`.
 4. Ejecutar `flutter run --dart-define-from-file=config/local.json`.
-5. Revisar y desplegar `firestore.rules` con Firebase CLI en el proyecto correcto. No se despliega automáticamente. Las reglas permiten leer únicamente eventos publicados; las escrituras quedan reservadas a un servicio administrador.
+5. Revisar y desplegar `firestore.rules` con Firebase CLI en el proyecto correcto. No se despliega automáticamente. El catálogo público permite leer eventos publicados. Las solicitudes y borradores se aíslan por UID; la aprobación y publicación requieren la custom claim admin. Ver docs/ROLES_Y_RUTAS.md para asignar el primer administrador.
 
 La inicialización usa `FirebaseOptions` explícitas. No requiere `google-services.json` para estos servicios mientras se suministren todas las opciones. No añadir credenciales de administrador ni cuentas de servicio al cliente.
 
@@ -82,11 +82,11 @@ La vista «Cerca de mí» ya puede usar Google Maps en Android con `MAPS_ENABLED
 
 ## Siguientes etapas
 
-1. Centralización real: panel editorial, formulario autenticado de organizadores, estados de revisión, trazabilidad de fuentes y fechas de actualización; deduplicación por URL/organizador/fecha. Las APIs de Meta requieren su propia autorización y alcance; no hay scraper implementado ni extracción automática prometida.
+1. Ampliar el panel editorial ya implementado con edición/retirada de eventos publicados y auditoría navegable; deduplicación por URL/organizador/fecha. Las APIs de Meta requieren su propia autorización y alcance; no hay scraper implementado ni extracción automática prometida.
 2. Sincronizar favoritos, intereses y agenda por UID; aislar preferencias por cuenta, añadir recuperación de contraseña, eliminación de cuenta y política de privacidad.
 3. Validar recordatorios en dispositivos reales, cancelaciones y cambios de fecha; Firebase Cloud Messaging para avisos de nuevos eventos. Geofencing sería un módulo separado con permisos y consentimiento específicos.
 4. Organizaciones verificadas, moderación, promoción marcada como patrocinada, límites presupuestarios y pagos. El ranking orgánico actual no incluye publicidad.
-5. Tests de reglas de Firestore con emuladores, paginación y controles de costos antes de producción. iOS requiere generar la plataforma y configurar firma/permisos en macOS; este entregable genera Android y una vista previa web.
+5. Ampliar las pruebas de reglas existentes con emuladores, añadir paginación y revisar cuotas antes de producción. iOS requiere generar la plataforma y configurar firma/permisos en macOS; este entregable genera Android y una vista previa web.
 
 ## Verificación
 
@@ -105,3 +105,7 @@ No confundir una compilación correcta con una prueba real de credenciales, perm
 - [Google Maps para Flutter](https://pub.dev/packages/google_maps_flutter)
 - [Persistencia local](https://pub.dev/packages/shared_preferences)
 - [Notificaciones locales, versión utilizada](https://pub.dev/packages/flutter_local_notifications/versions/19.5.0)
+
+## Roles y Routes API
+
+Implementación y configuración sin claves en [docs/ROLES_Y_RUTAS.md](docs/ROLES_Y_RUTAS.md). Incluye asignación del administrador, reglas de Firestore, Maps SDK Android y proxy autenticado de Google Routes API. Las integraciones permanecen desactivadas hasta configurar y desplegar el proyecto.
