@@ -188,7 +188,19 @@ class _DiscoverViewState extends State<DiscoverView> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      const TramaMark(size: 36),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: terra,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.hub_outlined,
+                          color: cream,
+                          size: 23,
+                        ),
+                      ),
                       const SizedBox(width: 9),
                       const Text(
                         'trama',
