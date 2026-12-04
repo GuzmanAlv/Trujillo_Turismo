@@ -12,14 +12,14 @@ Los cinco flyers fueron proporcionados por el usuario el 2 de diciembre de 2026.
 
 ## Flyers adicionales
 
-El 4 de diciembre de 2026 se recibieron dos versiones del flyer de *El Cascanueces* y los flyers de *Taller de Lettering*, *Tiempo de Vinilos* y la *XIX Feria del Disco de Vinilo*. El ballet tiene dos funciones y la feria dura dos días, por lo que cada uno ocupa dos entradas de la agenda. En los flyers de Huacas de Moche solo figura «sábado 05 de diciembre»; se interpretó como 2026 porque ese día fue sábado. Las portadas son recreaciones editoriales de la imagen referencial de los flyers, no fotografías documentales.
+El 4 de diciembre de 2026 se recibieron dos versiones del flyer de *El Cascanueces* y los flyers de *Taller de Lettering*, *Tiempo de Vinilos* y la *XIX Feria del Disco de Vinilo*. El ballet tiene dos funciones y la feria dura dos días, por lo que cada uno ocupa dos entradas de la agenda. En los flyers de Huacas de Moche solo figura «sábado 05 de diciembre»; se interpretó como 2026 porque ese día fue sábado. El usuario indicó después que el taller de lettering y *Tiempo de Vinilos* son de ingreso libre; sus flyers no indican el precio. Las portadas son recreaciones editoriales de la imagen referencial de los flyers, no fotografías documentales.
 
 | Evento | Fecha y hora | Lugar | Precio y condiciones |
 | --- | --- | --- | --- |
 | El Cascanueces · sábado | 19 dic 2026, 7:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. Entradas anunciadas en Joinnus. |
 | El Cascanueces · domingo | 20 dic 2026, 6:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. Entradas anunciadas en Joinnus. |
-| Taller de Lettering con Nicoll Ortiz | 5 dic 2026, 3:00 p. m. | Huacas de Moche | Para 13 a 17 años; cupos limitados. Precio e inscripción no informados. |
-| Tiempo de Vinilos con DJ Cactus | 5 dic 2026, 3:00 p. m. | Museo Santiago Uceda Castillo, Moche | Precio y condiciones de ingreso no informados. |
+| Taller de Lettering con Nicoll Ortiz | 5 dic 2026, 3:00 p. m. | Huacas de Moche | Ingreso libre según el usuario; para 13 a 17 años; cupos limitados. Inscripción no informada. |
+| Tiempo de Vinilos con DJ Cactus | 5 dic 2026, 3:00 p. m. | Museo Santiago Uceda Castillo, Moche | Ingreso libre según el usuario; requisitos no informados. |
 | XIX Feria del Disco de Vinilo · viernes | 11 dic 2026, 10:00 a. m. a 8:00 p. m. | Alianza Francesa, Jr. San Martín 858 | Entrada libre. |
 | XIX Feria del Disco de Vinilo · sábado | 12 dic 2026, 10:00 a. m. a 8:00 p. m. | Alianza Francesa, Jr. San Martín 858 | Entrada libre. |
 

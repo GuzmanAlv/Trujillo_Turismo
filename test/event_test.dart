@@ -27,14 +27,17 @@ void main() {
     expect(municipal.every((e) => e.priceLabel == 'Ingreso libre'), isTrue);
     expect(municipal.first.start, DateTime(2026, 12, 5, 9));
     expect(municipal.last.start, DateTime(2026, 12, 5, 8));
-    expect(filterEvents(flyers, freeOnly: true), hasLength(7));
+    expect(filterEvents(flyers, freeOnly: true), hasLength(9));
     expect(flyers[5].start, DateTime(2026, 12, 19, 19));
     expect(flyers[6].start, DateTime(2026, 12, 20, 18));
     expect(flyers[5].priceLabel, 'Desde S/ 45');
     expect(flyers[6].priceLabel, 'Desde S/ 45');
     expect(flyers[7].start, DateTime(2026, 12, 5, 15));
     expect(flyers[8].start, DateTime(2026, 12, 5, 15));
-    expect(flyers.skip(7).take(2).every((e) => !e.priceKnown), isTrue);
+    expect(
+      flyers.skip(7).take(2).every((e) => e.priceLabel == 'Ingreso libre'),
+      isTrue,
+    );
     expect(flyers[9].start, DateTime(2026, 12, 11, 10));
     expect(flyers[10].start, DateTime(2026, 12, 12, 10));
     expect(

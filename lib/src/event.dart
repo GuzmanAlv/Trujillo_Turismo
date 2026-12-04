@@ -539,15 +539,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Huacas de Moche · Campiña de Moche',
     organizer: 'Huacas de Moche · Tiempo de Huacas',
     description:
-        'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados. El flyer no indica precio ni modalidad de inscripción.',
+        'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados. Ingreso libre informado por el usuario; el flyer no indica modalidad de inscripción.',
     start: DateTime(2026, 12, 5, 15),
     latitude: -8.1360,
     longitude: -78.9910,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/lettering-cover.webp',
-    source: 'Flyer de Taller de Lettering proporcionado por el usuario',
+    source:
+        'Flyer de Taller de Lettering; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'tiempo-vinilos-2026',
@@ -556,15 +557,16 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Museo Santiago Uceda Castillo · Huacas de Moche',
     organizer: 'Huacas de Moche · Tiempo de Huacas',
     description:
-        'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo. El flyer no indica precio ni requisitos de ingreso.',
+        'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo. Ingreso libre informado por el usuario; el flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 15),
     latitude: -8.1360,
     longitude: -78.9910,
     price: 0,
-    priceKnown: false,
+    priceKnown: true,
     approximateLocation: true,
     imageAsset: 'assets/images/events/vinilos-cover.webp',
-    source: 'Flyer de Tiempo de Vinilos proporcionado por el usuario',
+    source:
+        'Flyer de Tiempo de Vinilos; ingreso libre informado por el usuario',
   ),
   CulturalEvent(
     id: 'feria-vinilo-viernes-2026',
