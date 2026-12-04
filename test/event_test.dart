@@ -9,6 +9,29 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
+  test('Firebase catalog keeps flyers and falls back to bundled demo', () {
+    final bundled = [...events, ...flyerEvents()];
+    expect(catalogWithPublishedEvents(bundled, []), hasLength(29));
+    final remote = CulturalEvent(
+      id: 'clausura-lectura-2026',
+      title: 'Lectura actualizada',
+      category: 'Educación',
+      venue: 'Trujillo',
+      organizer: 'Organizador',
+      description: 'Publicación actualizada',
+      start: DateTime(2026, 12, 5, 9),
+      latitude: -8.11,
+      longitude: -79.03,
+      price: 0,
+    );
+    final combined = catalogWithPublishedEvents(bundled, [remote]);
+    expect(combined, hasLength(11));
+    expect(combined.any((e) => e.illustrative), isFalse);
+    expect(
+      combined.firstWhere((e) => e.id == remote.id).title,
+      'Lectura actualizada',
+    );
+  });
   test('Municipal flyers use free admission confirmed by the user', () async {
     final flyers = flyerEvents();
     expect(flyers, hasLength(11));

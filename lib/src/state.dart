@@ -123,6 +123,7 @@ class AppState extends ChangeNotifier {
   final LocalStore prefs;
   final ReminderService reminders;
   List<CulturalEvent> events = [];
+  List<CulturalEvent> _bundledEvents = [];
   Set<String> saved = {},
       liked = {},
       reminderIds = {},
@@ -147,7 +148,8 @@ class AppState extends ChangeNotifier {
         ? earliestAnchor
         : anchor;
     await prefs.setString('demoAnchor', demoAnchor.toIso8601String());
-    events = [...demoEvents(demoAnchor), ...flyerEvents()];
+    _bundledEvents = [...demoEvents(demoAnchor), ...flyerEvents()];
+    events = List.of(_bundledEvents);
     saved = (await prefs.getStringList('saved') ?? []).toSet();
     liked = (await prefs.getStringList('liked') ?? []).toSet();
     reminderIds = (await prefs.getStringList('reminders') ?? []).toSet();
@@ -221,10 +223,11 @@ class AppState extends ChangeNotifier {
           .collection('events')
           .where('published', isEqualTo: true)
           .get();
-      events = snapshot.docs
+      final published = snapshot.docs
           .map((d) => CulturalEvent.fromJson(d.id, d.data()))
           .toList();
-      demoCatalog = false;
+      events = catalogWithPublishedEvents(_bundledEvents, published);
+      demoCatalog = published.isEmpty;
     } else {
       final published = await editorial.publishedLocal();
       events.removeWhere((e) => published.any((p) => p.id == e.id));

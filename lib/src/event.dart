@@ -622,6 +622,19 @@ List<CulturalEvent> flyerEvents() => [
   ),
 ];
 
+List<CulturalEvent> catalogWithPublishedEvents(
+  List<CulturalEvent> bundled,
+  List<CulturalEvent> published,
+) {
+  final base = published.isEmpty
+      ? bundled
+      : bundled.where((event) => !event.illustrative);
+  return <String, CulturalEvent>{
+    for (final event in base) event.id: event,
+    for (final event in published) event.id: event,
+  }.values.toList();
+}
+
 List<CulturalEvent> filterEvents(
   List<CulturalEvent> events, {
   String query = '',
