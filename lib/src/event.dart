@@ -538,10 +538,10 @@ List<CulturalEvent> flyerEvents() => [
     id: 'taller-lettering-2026',
     title: 'Taller de Lettering con Nicoll Ortiz',
     category: 'Arte',
-    venue: 'Huacas de Moche · Campiña de Moche',
+    venue: 'Museo Santiago Uceda Castillo · Huacas de Moche',
     organizer: 'Huacas de Moche · Tiempo de Huacas',
     description:
-        'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados. Ingreso libre informado por el usuario; el flyer no indica modalidad de inscripción.',
+        'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados; inscripciones en el enlace de la biografía del organizador. Ingreso libre informado por el usuario.',
     start: DateTime(2026, 12, 5, 15),
     latitude: -8.1360,
     longitude: -78.9910,
@@ -551,6 +551,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/lettering-cover.webp',
     source:
         'Flyer de Taller de Lettering; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.instagram.com/p/DgMFpcFM-Sn/',
   ),
   CulturalEvent(
     id: 'tiempo-vinilos-2026',
