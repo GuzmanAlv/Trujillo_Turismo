@@ -56,6 +56,44 @@ void main() {
       expect(bytes.lengthInBytes, greaterThan(0));
     }
   });
+  test('An event finishes at its known end or at the end of its day', () {
+    final withEnd = flyerEvents().firstWhere(
+      (e) => e.id == 'feria-vinilo-viernes-2026',
+    );
+    expect(withEnd.hasFinishedAt(DateTime(2026, 12, 11, 19, 59)), isFalse);
+    expect(withEnd.hasFinishedAt(DateTime(2026, 12, 11, 20)), isTrue);
+    final withoutEnd = flyerEvents().firstWhere(
+      (e) => e.id == 'clausura-lectura-2026',
+    );
+    expect(withoutEnd.hasFinishedAt(DateTime(2026, 12, 5, 23, 59)), isFalse);
+    expect(withoutEnd.hasFinishedAt(DateTime(2026, 12, 6)), isTrue);
+  });
+  test(
+    'Finished events cannot be newly saved, but old saves can be removed',
+    () async {
+      final state = AppState(store: MemoryStore());
+      await state.initialize();
+      await state.demoLogin('Ana');
+      final past = CulturalEvent(
+        id: 'past-event',
+        title: 'Evento pasado',
+        category: 'Arte',
+        venue: 'Trujillo',
+        organizer: 'Organizador',
+        description: 'Actividad finalizada',
+        start: DateTime.now().subtract(const Duration(days: 3)),
+        latitude: -8.11,
+        longitude: -79.03,
+        price: 0,
+      );
+      state.events.add(past);
+      await state.toggleSaved(past.id);
+      expect(state.saved, isEmpty);
+      state.saved.add(past.id);
+      await state.toggleSaved(past.id);
+      expect(state.saved, isEmpty);
+    },
+  );
   test(
     'Demo catalog has varied categories and unique bundled covers',
     () async {

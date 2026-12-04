@@ -698,6 +698,7 @@ class EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = event;
+    final finished = e.hasFinishedAt(DateTime.now());
     return Container(
       margin: const EdgeInsets.only(bottom: 22),
       decoration: BoxDecoration(
@@ -723,6 +724,10 @@ class EventCard extends StatelessWidget {
                     imageAsset: e.imageAsset,
                     imageLabel: e.title.replaceAll('\n', ' '),
                   ),
+                  if (finished)
+                    const Positioned.fill(
+                      child: ColoredBox(color: Color(0x990D1F38)),
+                    ),
                   Positioned(
                     top: 16,
                     left: 16,
@@ -795,6 +800,30 @@ class EventCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (finished)
+                    Positioned.fill(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ink,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'EVENTO FINALIZADO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -907,15 +936,17 @@ class EventCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     TextButton.icon(
-                      onPressed: () async {
-                        if (await requireAccess(
-                          context,
-                          state,
-                          'guardar este evento en tu agenda',
-                        )) {
-                          await state.toggleSaved(e.id);
-                        }
-                      },
+                      onPressed: finished
+                          ? null
+                          : () async {
+                              if (await requireAccess(
+                                context,
+                                state,
+                                'guardar este evento en tu agenda',
+                              )) {
+                                await state.toggleSaved(e.id);
+                              }
+                            },
                       icon: Icon(
                         (state.loggedIn && state.saved.contains(e.id))
                             ? Icons.bookmark_rounded
@@ -923,7 +954,9 @@ class EventCard extends StatelessWidget {
                         size: 19,
                       ),
                       label: Text(
-                        (state.loggedIn && state.saved.contains(e.id))
+                        finished
+                            ? 'Finalizado'
+                            : (state.loggedIn && state.saved.contains(e.id))
                             ? 'En tu agenda'
                             : 'Guardar',
                         style: const TextStyle(fontSize: 12),
@@ -976,21 +1009,46 @@ class EventDetail extends StatelessWidget {
     listenable: state,
     builder: (context, _) {
       final e = event;
+      final finished = e.hasFinishedAt(DateTime.now());
       final related = state.events
           .where((v) => v.id != e.id && v.category == e.category)
           .toList();
       return Scaffold(
-        appBar: AppBar(title: const Text('El próximo encuentro')),
+        appBar: AppBar(
+          title: Text(finished ? 'Evento finalizado' : 'El próximo encuentro'),
+        ),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 700),
             child: ListView(
               children: [
-                EventArt(
-                  kind: e.art,
-                  height: 280,
-                  imageAsset: e.imageAsset,
-                  imageLabel: e.title.replaceAll('\n', ' '),
+                Stack(
+                  children: [
+                    EventArt(
+                      kind: e.art,
+                      height: 280,
+                      imageAsset: e.imageAsset,
+                      imageLabel: e.title.replaceAll('\n', ' '),
+                    ),
+                    if (finished)
+                      const Positioned.fill(
+                        child: ColoredBox(color: Color(0x990D1F38)),
+                      ),
+                    if (finished)
+                      const Positioned.fill(
+                        child: Center(
+                          child: Text(
+                            'EVENTO FINALIZADO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const WovenBand(),
                 Padding(
@@ -998,6 +1056,16 @@ class EventDetail extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (finished) ...[
+                        const Text(
+                          'Esta actividad ya terminó. Puedes consultar su información y publicación original.',
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Eyebrow(e.category),
                       const SizedBox(height: 10),
                       Text(
@@ -1044,47 +1112,60 @@ class EventDetail extends StatelessWidget {
                       Text(e.description),
                       const SizedBox(height: 24),
                       FilledButton.icon(
-                        onPressed: () async {
-                          if (await requireAccess(
-                            context,
-                            state,
-                            'guardar este evento en tu agenda',
-                          )) {
-                            await state.toggleSaved(e.id);
-                          }
-                        },
+                        onPressed: finished
+                            ? null
+                            : () async {
+                                if (await requireAccess(
+                                  context,
+                                  state,
+                                  'guardar este evento en tu agenda',
+                                )) {
+                                  await state.toggleSaved(e.id);
+                                }
+                              },
                         icon: Icon(
                           (state.loggedIn && state.saved.contains(e.id))
                               ? Icons.bookmark_added
                               : Icons.bookmark_add_outlined,
                         ),
                         label: Text(
-                          (state.loggedIn && state.saved.contains(e.id))
+                          finished
+                              ? (state.loggedIn && state.saved.contains(e.id))
+                                    ? 'Guardado en tu agenda'
+                                    : 'Evento finalizado'
+                              : (state.loggedIn && state.saved.contains(e.id))
                               ? 'Quitar de mi agenda'
                               : 'Agregar a mi agenda',
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Los recordatorios de tus eventos guardados se configuran en Mi perfil.',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            openExternal(context, directionsFor(e, 'walking')),
-                        icon: const Icon(Icons.directions_outlined),
-                        label: const Text('Ruta a pie en Google Maps'),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            openExternal(context, directionsFor(e, 'transit')),
-                        icon: const Icon(Icons.directions_bus_outlined),
-                        label: const Text('Ruta en transporte público'),
-                      ),
-                      const SizedBox(height: 5),
-                      if (RoutesService.enabled &&
+                      if (!finished) ...[
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Los recordatorios de tus eventos guardados se configuran en Mi perfil.',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => openExternal(
+                            context,
+                            directionsFor(e, 'walking'),
+                          ),
+                          icon: const Icon(Icons.directions_outlined),
+                          label: const Text('Ruta a pie en Google Maps'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => openExternal(
+                            context,
+                            directionsFor(e, 'transit'),
+                          ),
+                          icon: const Icon(Icons.directions_bus_outlined),
+                          label: const Text('Ruta en transporte público'),
+                        ),
+                        const SizedBox(height: 5),
+                      ],
+                      if (!finished &&
+                          RoutesService.enabled &&
                           AppState.mapsEnabled &&
                           !kIsWeb &&
                           defaultTargetPlatform == TargetPlatform.android)
@@ -1099,10 +1180,11 @@ class EventDetail extends StatelessWidget {
                           icon: const Icon(Icons.route),
                           label: const Text('Calcular ruta en Trama'),
                         ),
-                      const Text(
-                        'Las rutas dependen de la disponibilidad de Google Maps. Comprueba el recorrido antes de salir.',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
+                      if (!finished)
+                        const Text(
+                          'Las rutas dependen de la disponibilidad de Google Maps. Comprueba el recorrido antes de salir.',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
                       const SizedBox(height: 24),
                       Container(
                         padding: const EdgeInsets.all(16),

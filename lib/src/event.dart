@@ -42,6 +42,7 @@ class CulturalEvent {
       sourceUrl;
   final String? imageAsset;
   final DateTime? updatedAt;
+  final DateTime? endsAt;
   final DateTime start;
   final double latitude, longitude, price;
   final int art;
@@ -54,6 +55,7 @@ class CulturalEvent {
     required this.organizer,
     required this.description,
     required this.start,
+    this.endsAt,
     required this.latitude,
     required this.longitude,
     required this.price,
@@ -72,6 +74,8 @@ class CulturalEvent {
       : price == 0
       ? 'Ingreso libre'
       : '${startingPrice ? 'Desde ' : ''}S/ ${price.toStringAsFixed(0)}';
+  bool hasFinishedAt(DateTime now) =>
+      !now.isBefore(endsAt ?? DateTime(start.year, start.month, start.day + 1));
   double distanceFrom(double lat, double lng) {
     const r = pi / 180;
     final a =
@@ -91,6 +95,7 @@ class CulturalEvent {
         organizer: j['organizer'] as String,
         description: j['description'] as String,
         start: DateTime.parse(j['start'] as String).toLocal(),
+        endsAt: DateTime.tryParse(j['endsAt'] as String? ?? '')?.toLocal(),
         latitude: (j['latitude'] as num).toDouble(),
         longitude: (j['longitude'] as num).toDouble(),
         price: (j['price'] as num).toDouble(),
@@ -472,6 +477,7 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido.',
     start: DateTime(2026, 12, 7, 9),
+    endsAt: DateTime(2026, 12, 7, 13),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
@@ -491,6 +497,7 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 8),
+    endsAt: DateTime(2026, 12, 5, 13),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
@@ -566,6 +573,7 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo, de 3:00 p. m. a 8:00 p. m. Ingreso libre informado por el usuario; el flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 15),
+    endsAt: DateTime(2026, 12, 5, 20),
     latitude: -8.1360,
     longitude: -78.9910,
     price: 0,
@@ -585,6 +593,7 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Feria del Disco de Vinilo Trujillo 2026. Viernes 11 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
     start: DateTime(2026, 12, 11, 10),
+    endsAt: DateTime(2026, 12, 11, 20),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,
@@ -602,6 +611,7 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Feria del Disco de Vinilo Trujillo 2026. Sábado 12 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
     start: DateTime(2026, 12, 12, 10),
+    endsAt: DateTime(2026, 12, 12, 20),
     latitude: -8.1116,
     longitude: -79.0287,
     price: 0,

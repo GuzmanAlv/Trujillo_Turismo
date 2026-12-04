@@ -1,11 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trujillo_cultura/src/app.dart';
+import 'package:trujillo_cultura/src/event.dart';
 import 'package:trujillo_cultura/src/profile.dart';
 import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
 
 void main() {
+  testWidgets(
+    'Finished event is labeled and cannot be saved from either view',
+    (tester) async {
+      final state = AppState(store: MemoryStore());
+      await state.initialize();
+      await state.demoLogin('Ana');
+      final past = CulturalEvent(
+        id: 'finished-widget',
+        title: 'Taller finalizado',
+        category: 'Arte',
+        venue: 'Trujillo',
+        organizer: 'Organizador',
+        description: 'Actividad terminada',
+        start: DateTime.now().subtract(const Duration(days: 3)),
+        latitude: -8.11,
+        longitude: -79.03,
+        price: 0,
+      );
+      state.events = [past];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EventCard(event: past, state: state),
+          ),
+        ),
+      );
+      expect(find.text('EVENTO FINALIZADO'), findsOneWidget);
+      expect(find.text('Finalizado'), findsOneWidget);
+      expect(
+        tester.widget<TextButton>(find.byType(TextButton)).onPressed,
+        isNull,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EventDetail(event: past, state: state),
+        ),
+      );
+      expect(find.text('Evento finalizado'), findsWidgets);
+      expect(find.textContaining('Esta actividad ya terminó'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      expect(find.text('Ruta a pie en Google Maps'), findsNothing);
+    },
+  );
+
   Future<void> registerDemo(WidgetTester tester) async {
     await tester.ensureVisible(find.text('Regístrate aquí'));
     await tester.tap(find.text('Regístrate aquí'));

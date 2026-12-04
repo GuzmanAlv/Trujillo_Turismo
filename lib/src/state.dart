@@ -235,8 +235,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> toggleSaved(String id) async {
     if (!loggedIn) return;
+    final event = events.where((e) => e.id == id).firstOrNull;
+    if (!saved.contains(id) &&
+        (event == null || event.hasFinishedAt(DateTime.now()))) {
+      return;
+    }
     if (saved.add(id)) {
-      final event = events.where((e) => e.id == id).firstOrNull;
       if (event != null) {
         await _schedulePreferredReminders(event);
       }
@@ -322,6 +326,7 @@ class AppState extends ChangeNotifier {
     CulturalEvent event, {
     required bool dayBefore,
   }) async {
+    if (event.hasFinishedAt(DateTime.now())) return;
     final ids = dayBefore ? dayBeforeReminderIds : reminderIds;
     if (ids.contains(event.id)) return;
     try {
