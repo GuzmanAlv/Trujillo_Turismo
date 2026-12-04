@@ -170,6 +170,21 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Header district can be changed without location permission', (
+    tester,
+  ) async {
+    final state = await launch(tester, signedIn: true);
+    await tester.tap(find.text('Trujillo').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Tu distrito'), findsOneWidget);
+    expect(find.text('Usar mi ubicación'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Huanchaco');
+    await tester.tap(find.text('Guardar distrito'));
+    await tester.pumpAndSettle();
+    expect(state.district, 'Huanchaco');
+    expect(find.text('Huanchaco'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'Discover has no quick filters; free entry remains in filter sheet',
     (tester) async {

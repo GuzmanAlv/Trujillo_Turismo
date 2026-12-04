@@ -216,35 +216,46 @@ class _DiscoverViewState extends State<DiscoverView> {
                       ),
                       const Spacer(),
                       Tooltip(
-                        message: 'Trujillo, Perú',
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            border: Border.all(color: line),
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.location_on_outlined,
-                                color: terra,
-                                size: 16,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Trujillo',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: ink,
+                        message: 'Distrito: ${s.district}. Toca para cambiar',
+                        child: InkWell(
+                          onTap: showDistrictPicker,
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: line),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  color: terra,
+                                  size: 16,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 78,
+                                  ),
+                                  child: Text(
+                                    s.district,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -428,6 +439,121 @@ class _DiscoverViewState extends State<DiscoverView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void showDistrictPicker() {
+    var manual = widget.state.district;
+    var busy = false;
+    String? message;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, update) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              0,
+              24,
+              MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Tu distrito',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Usamos tu ubicación solo cuando la solicitas. El mismo permiso sirve para el mapa.',
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            update(() {
+                              busy = true;
+                              message = null;
+                            });
+                            try {
+                              final detected = await widget.state.locate();
+                              if (!sheetContext.mounted) return;
+                              if (detected != null) {
+                                Navigator.pop(sheetContext);
+                              } else {
+                                update(
+                                  () => message =
+                                      'Ubicación obtenida, pero no pudimos identificar el distrito. Puedes escribirlo abajo.',
+                                );
+                              }
+                            } catch (error) {
+                              if (sheetContext.mounted) {
+                                update(
+                                  () => message = error is StateError
+                                      ? error.message.toString()
+                                      : 'No pudimos obtener tu ubicación.',
+                                );
+                              }
+                            } finally {
+                              if (sheetContext.mounted) {
+                                update(() => busy = false);
+                              }
+                            }
+                          },
+                    icon: busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location),
+                    label: Text(
+                      busy ? 'Buscando distrito…' : 'Usar mi ubicación',
+                    ),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 10),
+                    Text(message!, style: const TextStyle(color: muted)),
+                  ],
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    initialValue: manual,
+                    maxLength: 40,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'O escribe tu distrito',
+                      hintText: 'Ej. Huanchaco',
+                    ),
+                    onChanged: (value) => update(() => manual = value),
+                    onFieldSubmitted: (value) async {
+                      if (value.trim().isEmpty) return;
+                      await widget.state.setDistrict(value);
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: manual.trim().isEmpty
+                        ? null
+                        : () async {
+                            await widget.state.setDistrict(manual);
+                            if (sheetContext.mounted) {
+                              Navigator.pop(sheetContext);
+                            }
+                          },
+                    child: const Text('Guardar distrito'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

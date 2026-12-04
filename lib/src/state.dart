@@ -12,9 +12,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'event.dart';
+import 'district.dart';
 import 'services.dart';
 
 class AppState extends ChangeNotifier {
@@ -135,6 +137,7 @@ class AppState extends ChangeNotifier {
   bool demoCatalog = true;
   bool interestsChosen = false;
   double? latitude, longitude;
+  String district = 'Trujillo';
   bool get loggedIn => name != null;
   Future<void> initialize() async {
     final anchorText = await prefs.getString('demoAnchor');
@@ -162,6 +165,7 @@ class AppState extends ChangeNotifier {
     profileAvatarId = await prefs.getString('profileAvatarId');
     profilePhotoPath = await prefs.getString('profilePhotoPath');
     interestsChosen = await prefs.getBool('interestsChosen') ?? false;
+    district = await prefs.getString('currentDistrict') ?? 'Trujillo';
     await prefs.remove('nearby');
     final storedDrafts = await prefs.getString('drafts');
     if (storedDrafts != null) {
@@ -591,7 +595,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> locate() async {
+  Future<void> setDistrict(String value) async {
+    final selected = value.trim();
+    if (selected.isEmpty) return;
+    district = selected;
+    await prefs.setString('currentDistrict', selected);
+    notifyListeners();
+  }
+
+  Future<String?> locate() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('Activa la ubicación de tu dispositivo.');
     }
@@ -614,6 +626,17 @@ class AppState extends ChangeNotifier {
     latitude = p.latitude;
     longitude = p.longitude;
     notifyListeners();
+    try {
+      final places = await Geocoding()
+          .placemarkFromCoordinates(p.latitude, p.longitude)
+          .timeout(const Duration(seconds: 5));
+      final detected = districtFromPlacemarks(places);
+      if (detected != null) await setDistrict(detected);
+      return detected;
+    } catch (_) {
+      // The map can still use the coordinates when address lookup is unavailable.
+      return null;
+    }
   }
 
   Future<void> saveDraft(Map<String, dynamic> draft) async {
