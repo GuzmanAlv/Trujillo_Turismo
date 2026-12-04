@@ -16,10 +16,10 @@ El 4 de diciembre de 2026 se recibieron dos versiones del flyer de *El Cascanuec
 
 | Evento | Fecha y hora | Lugar | Precio y condiciones |
 | --- | --- | --- | --- |
-| El Cascanueces · sábado | 19 dic 2026, 7:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. Entradas anunciadas en Joinnus. |
-| El Cascanueces · domingo | 20 dic 2026, 6:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. Entradas anunciadas en Joinnus. |
+| El Cascanueces · sábado | 19 dic 2026, 7:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. [Publicación original](https://www.instagram.com/p/Df7cq6LOcEq/). |
+| El Cascanueces · domingo | 20 dic 2026, 6:00 p. m. | Gran Teatro Víctor Raúl Lozano Ibáñez, UPAO | Desde S/ 45; VIP S/ 60. [Publicación original](https://www.instagram.com/p/Df7cq6LOcEq/). |
 | Taller de Lettering con Nicoll Ortiz | 5 dic 2026, 3:00 p. m. | Huacas de Moche | Ingreso libre según el usuario; para 13 a 17 años; cupos limitados. Inscripción no informada. |
-| Tiempo de Vinilos con DJ Cactus | 5 dic 2026, 3:00 p. m. | Museo Santiago Uceda Castillo, Moche | Ingreso libre según el usuario; requisitos no informados. |
+| Tiempo de Vinilos con DJ Cactus | 5 dic 2026, 3:00 a 8:00 p. m. | Museo Santiago Uceda Castillo, Moche | Ingreso libre según el usuario; requisitos no informados. [Publicación original](https://www.instagram.com/p/DgYyFviInJG/). |
 | XIX Feria del Disco de Vinilo · viernes | 11 dic 2026, 10:00 a. m. a 8:00 p. m. | Alianza Francesa, Jr. San Martín 858 | Entrada libre. |
 | XIX Feria del Disco de Vinilo · sábado | 12 dic 2026, 10:00 a. m. a 8:00 p. m. | Alianza Francesa, Jr. San Martín 858 | Entrada libre. |
 

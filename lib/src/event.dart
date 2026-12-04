@@ -513,6 +513,7 @@ List<CulturalEvent> flyerEvents() => [
     approximateLocation: true,
     imageAsset: 'assets/images/events/cascanueces-cover.webp',
     source: 'Flyers de El Cascanueces proporcionados por el usuario',
+    sourceUrl: 'https://www.instagram.com/p/Df7cq6LOcEq/',
   ),
   CulturalEvent(
     id: 'cascanueces-domingo-2026',
@@ -531,6 +532,7 @@ List<CulturalEvent> flyerEvents() => [
     approximateLocation: true,
     imageAsset: 'assets/images/events/cascanueces-cover.webp',
     source: 'Flyers de El Cascanueces proporcionados por el usuario',
+    sourceUrl: 'https://www.instagram.com/p/Df7cq6LOcEq/',
   ),
   CulturalEvent(
     id: 'taller-lettering-2026',
@@ -557,7 +559,7 @@ List<CulturalEvent> flyerEvents() => [
     venue: 'Museo Santiago Uceda Castillo · Huacas de Moche',
     organizer: 'Huacas de Moche · Tiempo de Huacas',
     description:
-        'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo. Ingreso libre informado por el usuario; el flyer no indica requisitos de ingreso.',
+        'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo, de 3:00 p. m. a 8:00 p. m. Ingreso libre informado por el usuario; el flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 15),
     latitude: -8.1360,
     longitude: -78.9910,
@@ -567,6 +569,7 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/vinilos-cover.webp',
     source:
         'Flyer de Tiempo de Vinilos; ingreso libre informado por el usuario',
+    sourceUrl: 'https://www.instagram.com/p/DgYyFviInJG/',
   ),
   CulturalEvent(
     id: 'feria-vinilo-viernes-2026',
