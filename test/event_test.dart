@@ -11,10 +11,11 @@ void main() {
   final events = demoEvents(DateTime(2026, 10, 19));
   test('Municipal flyers use free admission confirmed by the user', () async {
     final flyers = flyerEvents();
-    expect(flyers, hasLength(5));
-    expect(flyers.map((e) => e.id).toSet(), hasLength(5));
+    expect(flyers, hasLength(11));
+    expect(flyers.map((e) => e.id).toSet(), hasLength(11));
+    final municipal = flyers.take(5).toList();
     expect(
-      flyers.every(
+      municipal.every(
         (e) =>
             !e.illustrative &&
             e.priceKnown &&
@@ -23,10 +24,23 @@ void main() {
       ),
       isTrue,
     );
-    expect(flyers.every((e) => e.priceLabel == 'Ingreso libre'), isTrue);
-    expect(flyers.first.start, DateTime(2026, 12, 5, 9));
-    expect(flyers.last.start, DateTime(2026, 12, 5, 8));
-    expect(filterEvents(flyers, freeOnly: true), hasLength(5));
+    expect(municipal.every((e) => e.priceLabel == 'Ingreso libre'), isTrue);
+    expect(municipal.first.start, DateTime(2026, 12, 5, 9));
+    expect(municipal.last.start, DateTime(2026, 12, 5, 8));
+    expect(filterEvents(flyers, freeOnly: true), hasLength(7));
+    expect(flyers[5].start, DateTime(2026, 12, 19, 19));
+    expect(flyers[6].start, DateTime(2026, 12, 20, 18));
+    expect(flyers[5].priceLabel, 'Desde S/ 45');
+    expect(flyers[6].priceLabel, 'Desde S/ 45');
+    expect(flyers[7].start, DateTime(2026, 12, 5, 15));
+    expect(flyers[8].start, DateTime(2026, 12, 5, 15));
+    expect(flyers.skip(7).take(2).every((e) => !e.priceKnown), isTrue);
+    expect(flyers[9].start, DateTime(2026, 12, 11, 10));
+    expect(flyers[10].start, DateTime(2026, 12, 12, 10));
+    expect(
+      flyers.skip(9).every((e) => e.priceLabel == 'Ingreso libre'),
+      isTrue,
+    );
     expect(
       filterEvents([
         ...events,

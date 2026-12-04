@@ -45,7 +45,7 @@ class CulturalEvent {
   final DateTime start;
   final double latitude, longitude, price;
   final int art;
-  final bool priceKnown, illustrative, approximateLocation;
+  final bool priceKnown, startingPrice, illustrative, approximateLocation;
   const CulturalEvent({
     required this.id,
     required this.title,
@@ -63,6 +63,7 @@ class CulturalEvent {
     this.sourceUrl = '',
     this.updatedAt,
     this.priceKnown = true,
+    this.startingPrice = false,
     this.illustrative = false,
     this.approximateLocation = false,
   });
@@ -70,7 +71,7 @@ class CulturalEvent {
       ? 'Precio no informado'
       : price == 0
       ? 'Ingreso libre'
-      : 'S/ ${price.toStringAsFixed(0)}';
+      : '${startingPrice ? 'Desde ' : ''}S/ ${price.toStringAsFixed(0)}';
   double distanceFrom(double lat, double lng) {
     const r = pi / 180;
     final a =
@@ -101,6 +102,7 @@ class CulturalEvent {
           j['updatedAt'] as String? ?? '',
         )?.toLocal(),
         priceKnown: j['priceKnown'] as bool? ?? true,
+        startingPrice: j['startingPrice'] as bool? ?? false,
         approximateLocation: j['approximateLocation'] as bool? ?? false,
       );
 }
@@ -493,6 +495,110 @@ List<CulturalEvent> flyerEvents() => [
     imageAsset: 'assets/images/events/festival-karate-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'cascanueces-sabado-2026',
+    title: 'El Cascanueces · función del sábado',
+    category: 'Danza',
+    venue: 'Gran Teatro Víctor Raúl Lozano Ibáñez · UPAO, Monserrate',
+    organizer:
+        'Compañía de Ballet de Trujillo y Orquesta Sinfónica de Trujillo',
+    description:
+        'Ballet El Cascanueces con la Compañía de Ballet de Trujillo y la Orquesta Sinfónica de Trujillo. Dirección: Amelia Vargas y Espartaco Lavalle. Entradas en Joinnus. Platea y mezanines: S/ 45; VIP: S/ 60. Consulta disponibilidad antes de asistir.',
+    start: DateTime(2026, 12, 19, 19),
+    latitude: -8.1274,
+    longitude: -79.0310,
+    price: 45,
+    startingPrice: true,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/cascanueces-cover.webp',
+    source: 'Flyers de El Cascanueces proporcionados por el usuario',
+  ),
+  CulturalEvent(
+    id: 'cascanueces-domingo-2026',
+    title: 'El Cascanueces · función del domingo',
+    category: 'Danza',
+    venue: 'Gran Teatro Víctor Raúl Lozano Ibáñez · UPAO, Monserrate',
+    organizer:
+        'Compañía de Ballet de Trujillo y Orquesta Sinfónica de Trujillo',
+    description:
+        'Ballet El Cascanueces con la Compañía de Ballet de Trujillo y la Orquesta Sinfónica de Trujillo. Dirección: Amelia Vargas y Espartaco Lavalle. Entradas en Joinnus. Platea y mezanines: S/ 45; VIP: S/ 60. Consulta disponibilidad antes de asistir.',
+    start: DateTime(2026, 12, 20, 18),
+    latitude: -8.1274,
+    longitude: -79.0310,
+    price: 45,
+    startingPrice: true,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/cascanueces-cover.webp',
+    source: 'Flyers de El Cascanueces proporcionados por el usuario',
+  ),
+  CulturalEvent(
+    id: 'taller-lettering-2026',
+    title: 'Taller de Lettering con Nicoll Ortiz',
+    category: 'Arte',
+    venue: 'Huacas de Moche · Campiña de Moche',
+    organizer: 'Huacas de Moche · Tiempo de Huacas',
+    description:
+        'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados. El flyer no indica precio ni modalidad de inscripción.',
+    start: DateTime(2026, 12, 5, 15),
+    latitude: -8.1360,
+    longitude: -78.9910,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/lettering-cover.webp',
+    source: 'Flyer de Taller de Lettering proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'tiempo-vinilos-2026',
+    title: 'Tiempo de Vinilos con DJ Cactus',
+    category: 'Música',
+    venue: 'Museo Santiago Uceda Castillo · Huacas de Moche',
+    organizer: 'Huacas de Moche · Tiempo de Huacas',
+    description:
+        'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo. El flyer no indica precio ni requisitos de ingreso.',
+    start: DateTime(2026, 12, 5, 15),
+    latitude: -8.1360,
+    longitude: -78.9910,
+    price: 0,
+    priceKnown: false,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/vinilos-cover.webp',
+    source: 'Flyer de Tiempo de Vinilos proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'feria-vinilo-viernes-2026',
+    title: 'XIX Feria del Disco de Vinilo · viernes',
+    category: 'Música',
+    venue: 'Alianza Francesa de Trujillo · Jr. San Martín 858',
+    organizer: 'Feria del Disco de Vinilo Trujillo',
+    description:
+        'Feria del Disco de Vinilo Trujillo 2026. Viernes 11 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
+    start: DateTime(2026, 12, 11, 10),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/feria-vinilo-cover.webp',
+    source:
+        'Flyer de la XIX Feria del Disco de Vinilo proporcionado por el usuario',
+  ),
+  CulturalEvent(
+    id: 'feria-vinilo-sabado-2026',
+    title: 'XIX Feria del Disco de Vinilo · sábado',
+    category: 'Música',
+    venue: 'Alianza Francesa de Trujillo · Jr. San Martín 858',
+    organizer: 'Feria del Disco de Vinilo Trujillo',
+    description:
+        'Feria del Disco de Vinilo Trujillo 2026. Sábado 12 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
+    start: DateTime(2026, 12, 12, 10),
+    latitude: -8.1116,
+    longitude: -79.0287,
+    price: 0,
+    approximateLocation: true,
+    imageAsset: 'assets/images/events/feria-vinilo-cover.webp',
+    source:
+        'Flyer de la XIX Feria del Disco de Vinilo proporcionado por el usuario',
   ),
 ];
 

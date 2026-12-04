@@ -13,11 +13,11 @@ Vista previa en navegador: `flutter run -d chrome`. Compilar Android: `flutter b
 
 Para una APK de demostración más ligera en teléfonos ARM de 64 bits: `flutter build apk --release --target-platform android-arm64`. El resultado está en `build/app/outputs/flutter-apk/app-release.apk`. Las portadas locales usan WebP para reducir el tamaño de descarga; esta optimización por sí sola no demuestra una reducción del consumo de batería, que debe medirse en el dispositivo.
 
-La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identificados como tales y cinco eventos transcritos de flyers municipales proporcionados por el usuario. Estos cinco figuran como «Ingreso libre» por información proporcionada por el usuario; los flyers no indican el precio. Sus marcadores son aproximados. No hay importación de publicaciones reales de Facebook o Instagram ni verificación automática de cambios.
+La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identificados como tales y once funciones o actividades transcritas de flyers proporcionados por el usuario: cinco municipales, dos funciones de *El Cascanueces*, dos actividades de Huacas de Moche y dos días de la Feria del Disco de Vinilo. Los cinco municipales figuran como «Ingreso libre» por información proporcionada por el usuario; sus flyers no indican el precio. Los marcadores son aproximados. No hay importación de publicaciones reales de Facebook o Instagram ni verificación automática de cambios.
 
 ## Funcionalidades
 
-- Catálogo demo de 18 eventos ficticios más 5 eventos procedentes de flyers: lectura, música, adiestramiento canino, cerámica y karate. Las imágenes están incluidas como recursos locales; el mapa necesita internet.
+- Catálogo demo de 18 eventos ficticios más 11 funciones o actividades procedentes de flyers: lectura, música, adiestramiento canino, cerámica, karate, ballet, lettering y vinilos. Las portadas referenciales están incluidas como recursos locales; el mapa necesita internet.
 
 - Inicio con ilustración generada de Trujillo y formulario de correo y contraseña. Incluye ingreso, registro con nombre y confirmación de contraseña y exploración como invitado. Incluye «Continuar con Google» en Android cuando Firebase y el cliente OAuth están configurados; no incluye recuperación de contraseña. Las sesiones existentes abren directamente el catálogo.
 - Los invitados pueden buscar eventos, consultar detalles y cómo llegar. Agenda, calendario personal, me gusta, recordatorios, intereses y borradores requieren acceso. Un guardado iniciado como invitado continúa después del acceso y de la selección inicial de intereses. Los datos personales siguen siendo locales al dispositivo, sin sincronización por cuenta.
