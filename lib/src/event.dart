@@ -622,6 +622,17 @@ List<CulturalEvent> flyerEvents() => [
   ),
 ];
 
+/// Bundled flyers are opt-in when connected to the published catalog.
+/// A published event with the same ID always overrides the bundled version.
+List<CulturalEvent> catalogWithFlyers(
+  Iterable<CulturalEvent> published, {
+  bool includeFlyers = false,
+}) => <String, CulturalEvent>{
+  if (includeFlyers)
+    for (final event in flyerEvents()) event.id: event,
+  for (final event in published) event.id: event,
+}.values.toList();
+
 List<CulturalEvent> filterEvents(
   List<CulturalEvent> events, {
   String query = '',

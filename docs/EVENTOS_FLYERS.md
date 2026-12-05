@@ -26,3 +26,7 @@ El 4 de diciembre de 2026 se recibieron dos versiones del flyer de *El Cascanuec
 La [web del Gran Teatro](https://upao.info/teatro/nosotros) confirma su dirección en Prolongación Av. César Vallejo, urbanización Monserrate. La [web de Huacas de Moche](https://huacasdemoche.pe/visitanos/) sitúa el museo en Campiña de Moche s/n. La [Alianza Francesa](https://aftrujillo.org.pe/contacto/) confirma Jr. San Martín 858. Los flyers originales se conservan en `docs/flyers/`; no se proporcionó un enlace directo de venta. La publicación del taller indica que la inscripción está en la biografía del organizador.
 
 Los marcadores de todos estos eventos en el mapa son aproximados. La ruta externa busca el nombre del lugar, no toma el marcador como coordenada de entrada. Antes de asistir, el usuario debe confirmar el lugar exacto, la vigencia del evento y cualquier requisito con el organizador.
+
+## Simulación con Firebase activo
+
+Los afiches se incluyen en el paquete de la app; no se cargan automáticamente a Firestore al hacer pull. Para verlos junto con los eventos publicados de Firebase, establecer `"INCLUDE_BUNDLED_FLYERS": "true"` en `config/local.json` y reiniciar con `flutter run --dart-define-from-file=config/local.json`. El valor predeterminado es `false` para que un catálogo de producción no añada datos de simulación. Si un evento publicado tiene el mismo ID, prevalecen sus datos y no se duplica. Los filtros de fecha, categoría y búsqueda siguen aplicándose; «Solo próximos» puede ocultar eventos que ya comenzaron.

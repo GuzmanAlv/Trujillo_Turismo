@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'design.dart';
@@ -81,7 +81,7 @@ class _HomeShellState extends State<HomeShell> {
                           state: state,
                           onProfile: () => setState(() => tab = 3),
                         ),
-                        MapView(state: state),
+                        MapView(state: state, active: tab == 1),
                         AgendaView(state: state),
                         ProfileView(state: state),
                       ],
@@ -918,20 +918,15 @@ class EventCard extends StatelessWidget {
                         size: 22,
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Copiar evento',
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: digitalEventCard(e)),
-                        );
-                        if (context.mounted) {
-                          toast(context, 'Evento copiado para compartir.');
-                        }
-                      },
-                      icon: const Icon(
-                        Icons.ios_share_outlined,
-                        size: 20,
-                        color: muted,
+                    Builder(
+                      builder: (shareContext) => IconButton(
+                        tooltip: 'Compartir evento',
+                        onPressed: () => shareEvent(shareContext, e),
+                        icon: const Icon(
+                          Icons.ios_share_outlined,
+                          size: 20,
+                          color: muted,
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -989,6 +984,30 @@ Uri directionsFor(CulturalEvent event, String mode) =>
           : '${event.latitude},${event.longitude}',
       'travelmode': mode,
     });
+
+Future<void> shareEvent(BuildContext context, CulturalEvent event) async {
+  final box = context.findRenderObject();
+  final origin = box is RenderBox && box.hasSize && !box.size.isEmpty
+      ? box.localToGlobal(Offset.zero) & box.size
+      : null;
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        text: digitalEventCard(event),
+        title: 'Compartir evento',
+        subject: event.title.replaceAll('\n', ' '),
+        sharePositionOrigin: origin,
+      ),
+    );
+  } catch (_) {
+    if (context.mounted) {
+      toast(
+        context,
+        'No se pudo abrir el menú para compartir. Inténtalo nuevamente.',
+      );
+    }
+  }
+}
 
 String digitalEventCard(CulturalEvent e) =>
     '${e.title.replaceAll('\n', ' ')}\n'
@@ -1093,20 +1112,12 @@ class EventDetail extends StatelessWidget {
                         e.priceLabel,
                       ),
                       const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: digitalEventCard(e)),
-                          );
-                          if (context.mounted) {
-                            toast(
-                              context,
-                              'Ficha digital copiada para compartir.',
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.ios_share_outlined),
-                        label: const Text('Copiar ficha digital del evento'),
+                      Builder(
+                        builder: (shareContext) => OutlinedButton.icon(
+                          onPressed: () => shareEvent(shareContext, e),
+                          icon: const Icon(Icons.ios_share_outlined),
+                          label: const Text('Compartir evento'),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       Text(e.description),

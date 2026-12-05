@@ -9,6 +9,38 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
+  test(
+    'Firebase simulation includes flyers only when requested, without duplicates',
+    () {
+      final flyers = flyerEvents();
+      expect(catalogWithFlyers([]), isEmpty);
+      expect(
+        catalogWithFlyers([], includeFlyers: true),
+        hasLength(flyers.length),
+      );
+      final source = flyers.first;
+      final published = CulturalEvent(
+        id: source.id,
+        title: 'Datos actualizados por el administrador',
+        category: source.category,
+        venue: source.venue,
+        organizer: source.organizer,
+        description: source.description,
+        start: source.start,
+        latitude: source.latitude,
+        longitude: source.longitude,
+        price: source.price,
+      );
+      final combined = catalogWithFlyers([published], includeFlyers: true);
+      expect(combined, hasLength(flyers.length));
+      expect(
+        combined.where((event) => event.id == source.id).single,
+        same(published),
+      );
+      expect(combined.every((event) => !event.illustrative), isTrue);
+      expect(catalogWithFlyers([published]), [published]);
+    },
+  );
   test('Municipal flyers use free admission confirmed by the user', () async {
     final flyers = flyerEvents();
     expect(flyers, hasLength(11));
