@@ -109,6 +109,3 @@ No confundir una compilación correcta con una prueba real de credenciales, perm
 - [Persistencia local](https://pub.dev/packages/shared_preferences)
 - [Notificaciones locales, versión utilizada](https://pub.dev/packages/flutter_local_notifications/versions/19.5.0)
 
-## Roles y Routes API
-
-Implementación y configuración sin claves en [docs/ROLES_Y_RUTAS.md](docs/ROLES_Y_RUTAS.md). Incluye asignación del administrador, reglas de Firestore, Maps SDK Android y proxy autenticado de Google Routes API. Las integraciones permanecen desactivadas hasta configurar y desplegar el proyecto.
