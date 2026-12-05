@@ -121,11 +121,13 @@ class AppState extends ChangeNotifier {
   static const live = bool.fromEnvironment('FIREBASE_ENABLED');
   static const includeBundledFlyers = bool.fromEnvironment(
     'INCLUDE_BUNDLED_FLYERS',
+    defaultValue: true,
   );
   static const mapsEnabled = bool.fromEnvironment('MAPS_ENABLED');
   final LocalStore prefs;
   final ReminderService reminders;
   List<CulturalEvent> events = [];
+  List<CulturalEvent> _bundledEvents = [];
   Set<String> saved = {},
       liked = {},
       reminderIds = {},
@@ -150,7 +152,8 @@ class AppState extends ChangeNotifier {
         ? earliestAnchor
         : anchor;
     await prefs.setString('demoAnchor', demoAnchor.toIso8601String());
-    events = [...demoEvents(demoAnchor), ...flyerEvents()];
+    _bundledEvents = [...demoEvents(demoAnchor), ...flyerEvents()];
+    events = List.of(_bundledEvents);
     saved = (await prefs.getStringList('saved') ?? []).toSet();
     liked = (await prefs.getStringList('liked') ?? []).toSet();
     reminderIds = (await prefs.getStringList('reminders') ?? []).toSet();
@@ -224,11 +227,15 @@ class AppState extends ChangeNotifier {
           .collection('events')
           .where('published', isEqualTo: true)
           .get();
-      events = catalogWithFlyers(
-        snapshot.docs.map((d) => CulturalEvent.fromJson(d.id, d.data())),
-        includeFlyers: includeBundledFlyers,
+      final published = snapshot.docs
+          .map((d) => CulturalEvent.fromJson(d.id, d.data()))
+          .toList();
+      events = catalogWithPublishedEvents(
+        _bundledEvents,
+        published,
+        includeBundled: includeBundledFlyers,
       );
-      demoCatalog = false;
+      demoCatalog = published.isEmpty && includeBundledFlyers;
     } else {
       final published = await editorial.publishedLocal();
       events.removeWhere((e) => published.any((p) => p.id == e.id));

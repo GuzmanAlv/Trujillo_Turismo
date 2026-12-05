@@ -9,5 +9,5 @@
   "ROUTES_API_URL": "",
   "DEMO_ADMIN_EMAIL": "",
   "GOOGLE_WEB_CLIENT_ID": "",
-  "INCLUDE_BUNDLED_FLYERS": "false"
+  "INCLUDE_BUNDLED_FLYERS": "true"
 }

@@ -55,6 +55,8 @@ La demo funciona sin Firebase ni clave Maps. Incluye eventos ficticios identific
 
 La inicialización usa `FirebaseOptions` explícitas. No requiere `google-services.json` para estos servicios mientras se suministren todas las opciones. No añadir credenciales de administrador ni cuentas de servicio al cliente.
 
+El catálogo incluido en la app no depende de la cuenta usada para iniciar sesión. Si Firestore todavía no tiene eventos publicados, se muestra el catálogo local de flyers y eventos de muestra. Cuando hay publicaciones en Firestore, se muestran esas publicaciones junto con los flyers locales; los eventos ficticios de muestra se ocultan. Publicaciones remotas con el mismo ID actualizan la ficha local.
+
 Colección `events`, un documento por evento:
 
 ```json

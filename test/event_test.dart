@@ -13,9 +13,12 @@ void main() {
     'Firebase simulation includes flyers only when requested, without duplicates',
     () {
       final flyers = flyerEvents();
-      expect(catalogWithFlyers([]), isEmpty);
       expect(
-        catalogWithFlyers([], includeFlyers: true),
+        catalogWithPublishedEvents(flyers, [], includeBundled: false),
+        isEmpty,
+      );
+      expect(
+        catalogWithPublishedEvents(flyers, [], includeBundled: true),
         hasLength(flyers.length),
       );
       final source = flyers.first;
@@ -31,16 +34,44 @@ void main() {
         longitude: source.longitude,
         price: source.price,
       );
-      final combined = catalogWithFlyers([published], includeFlyers: true);
+      final combined = catalogWithPublishedEvents(flyers, [
+        published,
+      ], includeBundled: true);
       expect(combined, hasLength(flyers.length));
       expect(
         combined.where((event) => event.id == source.id).single,
         same(published),
       );
       expect(combined.every((event) => !event.illustrative), isTrue);
-      expect(catalogWithFlyers([published]), [published]);
+      expect(
+        catalogWithPublishedEvents(flyers, [published], includeBundled: false),
+        [published],
+      );
     },
   );
+  test('Firebase catalog keeps flyers and falls back to bundled demo', () {
+    final bundled = [...events, ...flyerEvents()];
+    expect(catalogWithPublishedEvents(bundled, []), hasLength(29));
+    final remote = CulturalEvent(
+      id: 'clausura-lectura-2026',
+      title: 'Lectura actualizada',
+      category: 'Educación',
+      venue: 'Trujillo',
+      organizer: 'Organizador',
+      description: 'Publicación actualizada',
+      start: DateTime(2026, 12, 5, 9),
+      latitude: -8.11,
+      longitude: -79.03,
+      price: 0,
+    );
+    final combined = catalogWithPublishedEvents(bundled, [remote]);
+    expect(combined, hasLength(11));
+    expect(combined.any((e) => e.illustrative), isFalse);
+    expect(
+      combined.firstWhere((e) => e.id == remote.id).title,
+      'Lectura actualizada',
+    );
+  });
   test('Municipal flyers use free admission confirmed by the user', () async {
     final flyers = flyerEvents();
     expect(flyers, hasLength(11));
