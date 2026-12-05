@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
+import 'event_location_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
@@ -378,7 +380,7 @@ class ProfileView extends StatelessWidget {
                 if (!ok && context.mounted) {
                   toast(
                     context,
-                    'Activa las notificaciones de Trama en Android.',
+                    'Activa las notificaciones de TrujilloFest en Android.',
                   );
                 }
               },
@@ -402,7 +404,7 @@ class ProfileView extends StatelessWidget {
                 if (!ok && context.mounted) {
                   toast(
                     context,
-                    'Activa las notificaciones de Trama en Android.',
+                    'Activa las notificaciones de TrujilloFest en Android.',
                   );
                 }
               },
@@ -474,7 +476,8 @@ class ProfileView extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => showLicensePage(
                     context: context,
-                    applicationName: 'Trama',
+                    applicationName: 'TrujilloFest',
+                    applicationIcon: const BrandLogo(size: 80),
                   ),
                   child: const Text('Licencias'),
                 ),
@@ -482,7 +485,7 @@ class ProfileView extends StatelessWidget {
             const SizedBox(height: 16),
             const Center(
               child: Text(
-                'TRAMA  /  TRUJILLO, PERÚ',
+                'TRUJILLOFEST  /  TRUJILLO, PERÚ',
                 style: TextStyle(color: muted, fontSize: 10, letterSpacing: 2),
               ),
             ),
@@ -639,17 +642,7 @@ class _LoginViewState extends State<LoginView> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.hub_outlined, color: accent, size: 28),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'trama',
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: 27,
-                          fontWeight: FontWeight.bold,
-                          color: ink,
-                        ),
-                      ),
+                      const BrandLogo(),
                       const Spacer(),
                       const Text(
                         'TRUJILLO, PERÚ',
@@ -1185,8 +1178,6 @@ class _OrganizerViewState extends State<OrganizerView> {
       venue = TextEditingController(),
       url = TextEditingController(),
       description = TextEditingController(),
-      latitude = TextEditingController(),
-      longitude = TextEditingController(),
       price = TextEditingController(text: '0');
   @override
   void initState() {
@@ -1199,14 +1190,22 @@ class _OrganizerViewState extends State<OrganizerView> {
     url.text = d['sourceUrl'] as String? ?? '';
     imageBase64 = d['imageBase64'] as String?;
     description.text = d['description'] as String? ?? '';
-    latitude.text = (d['latitude'] ?? '').toString();
-    longitude.text = (d['longitude'] ?? '').toString();
+    final lat = d['latitude'], lng = d['longitude'];
+    if (lat is num &&
+        lng is num &&
+        lat.isFinite &&
+        lng.isFinite &&
+        lat.abs() <= 90 &&
+        lng.abs() <= 180) {
+      location = gm.LatLng(lat.toDouble(), lng.toDouble());
+    }
     price.text = (d['price'] ?? 0).toString();
     category = d['category'] as String? ?? categories.first;
     date = DateTime.tryParse(d['start'] as String? ?? '')?.toLocal();
     if (date != null) time = TimeOfDay.fromDateTime(date!);
   }
 
+  gm.LatLng? location;
   String category = categories.first;
   DateTime? date;
   TimeOfDay? time;
@@ -1244,16 +1243,7 @@ class _OrganizerViewState extends State<OrganizerView> {
 
   @override
   void dispose() {
-    for (final c in [
-      title,
-      organizer,
-      venue,
-      url,
-      description,
-      latitude,
-      longitude,
-      price,
-    ]) {
+    for (final c in [title, organizer, venue, url, description, price]) {
       c.dispose();
     }
     super.dispose();
@@ -1316,8 +1306,71 @@ class _OrganizerViewState extends State<OrganizerView> {
                     ),
                     const SizedBox(height: 16),
                     input(venue, 'Lugar y dirección'),
-                    input(latitude, 'Latitud (ejemplo: -8.1116)'),
-                    input(longitude, 'Longitud (ejemplo: -79.0287)'),
+                    FormField<gm.LatLng>(
+                      initialValue: location,
+                      validator: (value) => value == null
+                          ? 'Selecciona la ubicación del evento en el mapa.'
+                          : null,
+                      builder: (field) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            OutlinedButton.icon(
+                              key: const Key('event-location-picker'),
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      FocusScope.of(context).unfocus();
+                                      final state = widget.state;
+                                      final point =
+                                          await Navigator.push<gm.LatLng>(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  EventLocationPicker(
+                                                    initialLocation: location,
+                                                    nearbyLocation:
+                                                        state.latitude !=
+                                                                null &&
+                                                            state.longitude !=
+                                                                null
+                                                        ? gm.LatLng(
+                                                            state.latitude!,
+                                                            state.longitude!,
+                                                          )
+                                                        : null,
+                                                  ),
+                                            ),
+                                          );
+                                      if (point == null || !mounted) return;
+                                      setState(() => location = point);
+                                      field.didChange(point);
+                                    },
+                              icon: const Icon(Icons.add_location_alt_outlined),
+                              label: Text(
+                                location == null
+                                    ? 'Elegir ubicación en Google Maps'
+                                    : 'Cambiar ubicación en Google Maps',
+                              ),
+                            ),
+                            Text(
+                              location == null
+                                  ? 'Marca el punto exacto donde será el evento.'
+                                  : 'Ubicación seleccionada en el mapa.',
+                              style: const TextStyle(color: muted),
+                            ),
+                            if (field.hasError)
+                              Text(
+                                field.errorText!,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                     input(price, 'Precio en soles (0 para ingreso libre)'),
                     DropdownButtonFormField<String>(
                       initialValue: category,
@@ -1417,12 +1470,8 @@ class _OrganizerViewState extends State<OrganizerView> {
                                 await widget.state.saveDraft({
                                   if (widget.draft != null)
                                     'id': widget.draft!['id'],
-                                  'latitude': double.tryParse(
-                                    latitude.text.trim(),
-                                  ),
-                                  'longitude': double.tryParse(
-                                    longitude.text.trim(),
-                                  ),
+                                  'latitude': location!.latitude,
+                                  'longitude': location!.longitude,
                                   'price': double.tryParse(price.text.trim()),
                                   'source': 'Publicación del organizador',
                                   'title': title.text.trim(),

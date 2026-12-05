@@ -31,7 +31,7 @@ class TramaApp extends StatelessWidget {
   const TramaApp({super.key, required this.state});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Trama · Cultura que conecta',
+    title: 'TrujilloFest · Cultura que conecta',
     debugShowCheckedModeBanner: false,
     theme: tramaTheme(),
     home: AccessGate(
@@ -188,32 +188,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: terra,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.hub_outlined,
-                          color: cream,
-                          size: 23,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
-                      const Text(
-                        'trama',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Arial',
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -1,
-                          color: ink,
-                        ),
-                      ),
+                      const BrandLogo(),
                       const Spacer(),
                       Tooltip(
                         message: 'Distrito: ${s.district}. Toca para cambiar',
@@ -1024,7 +999,7 @@ String digitalEventCard(CulturalEvent e) =>
     '${shortDate(e.start)} ${hour(e.start)} h · ${e.venue}\n'
     '${e.priceLabel}\n'
     '${e.illustrative
-        ? 'Evento ilustrativo de Trama'
+        ? 'Evento ilustrativo de TrujilloFest'
         : e.sourceUrl.isEmpty
         ? e.source
         : e.sourceUrl}';
@@ -1200,7 +1175,7 @@ class EventDetail extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.route),
-                          label: const Text('Calcular ruta en Trama'),
+                          label: const Text('Calcular ruta en TrujilloFest'),
                         ),
                       if (!finished)
                         const Text(

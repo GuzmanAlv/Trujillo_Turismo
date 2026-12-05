@@ -72,7 +72,7 @@ class RoutesService {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       throw StateError(
-        'Inicia sesión para calcular una ruta dentro de Trama. También puedes abrir Google Maps.',
+        'Inicia sesión para calcular una ruta dentro de TrujilloFest. También puedes abrir Google Maps.',
       );
     }
     if (state.latitude == null || state.longitude == null) await state.locate();
