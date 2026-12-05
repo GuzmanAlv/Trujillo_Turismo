@@ -40,7 +40,7 @@ class CulturalEvent {
       description,
       source,
       sourceUrl;
-  final String? imageAsset;
+  final String? imageAsset, imageBase64;
   final DateTime? updatedAt;
   final DateTime? endsAt;
   final DateTime start;
@@ -61,6 +61,7 @@ class CulturalEvent {
     required this.price,
     this.art = 0,
     this.imageAsset,
+    this.imageBase64,
     this.source = 'Agenda de muestra',
     this.sourceUrl = '',
     this.updatedAt,
@@ -101,6 +102,7 @@ class CulturalEvent {
         price: (j['price'] as num).toDouble(),
         art: (j['art'] as num?)?.toInt() ?? 0,
         imageAsset: j['imageAsset'] as String?,
+        imageBase64: j['imageBase64'] as String?,
         source: j['source'] as String? ?? 'Organizador',
         sourceUrl: j['sourceUrl'] as String? ?? '',
         updatedAt: DateTime.tryParse(
@@ -420,11 +422,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Clausura de los talleres de Aprendiendo a leer, Comprensión lectora y Oratoria. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 9),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.11698,
+    longitude: -79.02419,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/clausura-lectura-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
@@ -439,11 +441,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Presentación de clausura del Taller de Música. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 4, 19, 30),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.11698,
+    longitude: -79.02419,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/clausura-musica-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
@@ -458,11 +460,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Taller de adiestramiento canino anunciado para el viernes 4 de diciembre a las 3:00 p. m. El flyer no indica requisitos ni dirección precisa del parque.',
     start: DateTime(2026, 12, 4, 15),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.097006,
+    longitude: -79.0272476,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/adiestramiento-canino-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
@@ -472,17 +474,17 @@ List<CulturalEvent> flyerEvents() => [
     id: 'ceramica-cultural-2026',
     title: 'Diseño e Innovación en Cerámica con Identidad Cultural',
     category: 'Arte',
-    venue: 'CECAT Trujillo · Centro de Capacitación Técnica e Innovación',
+    venue: 'CECAT Marcial Acharán · Av. América Sur 2490, Trujillo',
     organizer: 'Subgerencia de Desarrollo Empresarial y Turismo · MPT',
     description:
         'Taller dirigido a artesanos de la provincia de Trujillo, de 9:00 a. m. a 1:00 p. m. El flyer pide inscripción mediante un enlace adjunto que no se incluyó en el material recibido.',
     start: DateTime(2026, 12, 7, 9),
     endsAt: DateTime(2026, 12, 7, 13),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.1239538,
+    longitude: -79.0255891,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/ceramica-cultural-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
@@ -498,11 +500,11 @@ List<CulturalEvent> flyerEvents() => [
         'Festival municipal de karate el sábado 5 de diciembre de 8:00 a. m. a 1:00 p. m. El flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 8),
     endsAt: DateTime(2026, 12, 5, 13),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.11698,
+    longitude: -79.02419,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/festival-karate-cover.webp',
     source:
         'Flyer de la Municipalidad Provincial de Trujillo; ingreso libre informado por el usuario',
@@ -517,11 +519,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Ballet El Cascanueces con la Compañía de Ballet de Trujillo y la Orquesta Sinfónica de Trujillo. Dirección: Amelia Vargas y Espartaco Lavalle. Entradas en Joinnus. Platea y mezanines: S/ 45; VIP: S/ 60. Consulta disponibilidad antes de asistir.',
     start: DateTime(2026, 12, 19, 19),
-    latitude: -8.1274,
-    longitude: -79.0310,
+    latitude: -8.1273974723559,
+    longitude: -79.031044850309,
     price: 45,
     startingPrice: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/cascanueces-cover.webp',
     source: 'Flyers de El Cascanueces proporcionados por el usuario',
     sourceUrl: 'https://www.instagram.com/p/Df7cq6LOcEq/',
@@ -536,11 +538,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Ballet El Cascanueces con la Compañía de Ballet de Trujillo y la Orquesta Sinfónica de Trujillo. Dirección: Amelia Vargas y Espartaco Lavalle. Entradas en Joinnus. Platea y mezanines: S/ 45; VIP: S/ 60. Consulta disponibilidad antes de asistir.',
     start: DateTime(2026, 12, 20, 18),
-    latitude: -8.1274,
-    longitude: -79.0310,
+    latitude: -8.1273974723559,
+    longitude: -79.031044850309,
     price: 45,
     startingPrice: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/cascanueces-cover.webp',
     source: 'Flyers de El Cascanueces proporcionados por el usuario',
     sourceUrl: 'https://www.instagram.com/p/Df7cq6LOcEq/',
@@ -554,11 +556,11 @@ List<CulturalEvent> flyerEvents() => [
     description:
         'Taller de lettering con Nicoll Ortiz para participantes de 13 a 17 años. Cupos limitados; inscripciones en el enlace de la biografía del organizador. Ingreso libre informado por el usuario.',
     start: DateTime(2026, 12, 5, 15),
-    latitude: -8.1360,
-    longitude: -78.9910,
+    latitude: -8.141562,
+    longitude: -78.99215,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/lettering-cover.webp',
     source:
         'Flyer de Taller de Lettering; ingreso libre informado por el usuario',
@@ -574,11 +576,11 @@ List<CulturalEvent> flyerEvents() => [
         'Sesión de vinilos con DJ Cactus en el Museo Santiago Uceda Castillo, de 3:00 p. m. a 8:00 p. m. Ingreso libre informado por el usuario; el flyer no indica requisitos de ingreso.',
     start: DateTime(2026, 12, 5, 15),
     endsAt: DateTime(2026, 12, 5, 20),
-    latitude: -8.1360,
-    longitude: -78.9910,
+    latitude: -8.141562,
+    longitude: -78.99215,
     price: 0,
     priceKnown: true,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/vinilos-cover.webp',
     source:
         'Flyer de Tiempo de Vinilos; ingreso libre informado por el usuario',
@@ -594,10 +596,10 @@ List<CulturalEvent> flyerEvents() => [
         'Feria del Disco de Vinilo Trujillo 2026. Viernes 11 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
     start: DateTime(2026, 12, 11, 10),
     endsAt: DateTime(2026, 12, 11, 20),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.106319,
+    longitude: -79.02605,
     price: 0,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/feria-vinilo-cover.webp',
     source:
         'Flyer de la XIX Feria del Disco de Vinilo proporcionado por el usuario',
@@ -612,10 +614,10 @@ List<CulturalEvent> flyerEvents() => [
         'Feria del Disco de Vinilo Trujillo 2026. Sábado 12 de diciembre, de 10:00 a. m. a 8:00 p. m. Entrada libre.',
     start: DateTime(2026, 12, 12, 10),
     endsAt: DateTime(2026, 12, 12, 20),
-    latitude: -8.1116,
-    longitude: -79.0287,
+    latitude: -8.106319,
+    longitude: -79.02605,
     price: 0,
-    approximateLocation: true,
+    approximateLocation: false,
     imageAsset: 'assets/images/events/feria-vinilo-cover.webp',
     source:
         'Flyer de la XIX Feria del Disco de Vinilo proporcionado por el usuario',
@@ -651,7 +653,16 @@ List<CulturalEvent> filterEvents(
   double? lat,
   double? lng,
   double? radius,
+  bool upcomingOnly = false,
+  bool discoveryOrder = false,
+  DateTime? now,
 }) {
+  final currentTime = now ?? DateTime.now();
+  int dateGroup(CulturalEvent e) => sameDay(e.start, currentTime)
+      ? 0
+      : e.hasFinishedAt(currentTime)
+      ? 2
+      : 1;
   String normalize(String s) {
     var out = s.toLowerCase();
     for (final pair in [
@@ -674,6 +685,7 @@ List<CulturalEvent> filterEvents(
   final result = events
       .where(
         (e) =>
+            (!upcomingOnly || !e.hasFinishedAt(currentTime)) &&
             (category == null || e.category == category) &&
             (!freeOnly || (e.priceKnown && e.price == 0)) &&
             (maxPrice == null || (e.priceKnown && e.price <= maxPrice)) &&
@@ -692,6 +704,11 @@ List<CulturalEvent> filterEvents(
       (interests.contains(e.category) ? 2 : 0) +
       (likedCategories.contains(e.category) ? 1 : 0);
   result.sort((a, b) {
+    if (discoveryOrder) {
+      final group = dateGroup(a).compareTo(dateGroup(b));
+      if (group != 0) return group;
+      if (dateGroup(a) == 2) return b.start.compareTo(a.start);
+    }
     if (a.illustrative != b.illustrative) {
       return a.illustrative ? 1 : -1;
     }

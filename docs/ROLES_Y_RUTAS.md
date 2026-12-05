@@ -5,11 +5,13 @@
 1. Mi perfil → Quiero ser organizador: enviar organización, contacto, actividad y enlace de referencia.
 2. El administrador entra a Mi perfil → Administración y actualiza la bandeja. Puede aprobar o rechazar con motivo.
 3. La aprobación concede el rol organizador. Actualizar el estado en «Mi espacio de organizador» para verlo.
-4. Se pueden preparar borradores mientras la solicitud está pendiente. Cada evento debe incluir fecha futura, precio, dirección y coordenadas reales antes de enviarlo a revisión.
+4. Solo los organizadores aprobados y administradores pueden crear o editar borradores. Cada evento debe incluir foto, fecha futura, precio, dirección y coordenadas reales antes de enviarlo a revisión.
 5. Organizador aprobado → crear/editar borrador → enviar a revisión. Los eventos pendientes o publicados no son editables por su autor.
 6. Administrador → revisar datos → publicar o rechazar. Un rechazo permite corregir el borrador y reenviarlo. Solo los publicados aparecen en el catálogo público.
 
 Las bandejas se actualizan con el botón Actualizar; no son suscripciones en tiempo real. No hay retirada/edición de publicaciones aprobadas en esta etapa.
+
+La foto se elige de la galería con vista previa y se reduce hasta 1000 × 1000 y calidad 65. Se acepta un máximo de 200 KB; si todavía es mayor se pide otra imagen. Se guarda codificada en `imageBase64` junto con el evento para compartirla entre dispositivos, sin depender de rutas locales. `firestore.indexes.json` excluye ese campo de los índices. Para un catálogo de mayor volumen conviene migrar las imágenes a almacenamiento de objetos.
 
 ### Demo local (sin claves)
 

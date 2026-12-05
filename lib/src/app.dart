@@ -140,7 +140,7 @@ class _DiscoverViewState extends State<DiscoverView> {
   String query = '';
   String? category;
   double? maxPrice;
-  bool free = false, upcoming = true;
+  bool free = false, upcoming = false;
   DateTime? date;
   final search = TextEditingController();
   @override
@@ -153,9 +153,9 @@ class _DiscoverViewState extends State<DiscoverView> {
   Widget build(BuildContext context) {
     final s = widget.state;
     final events = filterEvents(
-      s.events
-          .where((e) => !upcoming || e.start.isAfter(DateTime.now()))
-          .toList(),
+      s.events,
+      upcomingOnly: upcoming,
+      discoveryOrder: true,
       query: query,
       category: category,
       freeOnly: free,
@@ -261,9 +261,12 @@ class _DiscoverViewState extends State<DiscoverView> {
                       ),
                       const SizedBox(width: 6),
                       IconButton(
+                        key: const Key('discover-profile-button'),
                         onPressed: widget.onProfile,
                         tooltip: 'Tu perfil e intereses',
-                        icon: const Icon(Icons.person_outline_rounded),
+                        icon: s.loggedIn
+                            ? profileImage(s, radius: 18)
+                            : const Icon(Icons.person_outline_rounded),
                         style: IconButton.styleFrom(
                           backgroundColor: const Color(0xFFE2F7F7),
                         ),
@@ -325,10 +328,16 @@ class _DiscoverViewState extends State<DiscoverView> {
                   if (free ||
                       date != null ||
                       category != null ||
-                      maxPrice != null)
+                      maxPrice != null ||
+                      upcoming)
                     Wrap(
                       spacing: 8,
                       children: [
+                        if (upcoming)
+                          InputChip(
+                            label: const Text('Hoy y próximos'),
+                            onDeleted: () => setState(() => upcoming = false),
+                          ),
                         if (free)
                           InputChip(
                             label: const Text('Ingreso libre'),
@@ -386,7 +395,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                       Expanded(
                         child: Text(
                           category == null
-                              ? 'Eventos recomendados'
+                              ? 'Todos los eventos'
                               : 'Descubre $category',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
@@ -400,7 +409,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                   const SizedBox(height: 5),
                   Text(
                     category == null
-                        ? 'Explora actividades para compartir.'
+                        ? 'Primero los de hoy; después los próximos y los finalizados.'
                         : 'Conecta con nuevas experiencias.',
                     style: const TextStyle(color: muted, fontSize: 12),
                   ),
@@ -591,7 +600,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Solo próximos eventos'),
+                    title: const Text('Solo eventos vigentes y próximos'),
                     value: upcoming,
                     onChanged: (v) {
                       setState(() => upcoming = v);
@@ -667,7 +676,7 @@ class _DiscoverViewState extends State<DiscoverView> {
                         free = false;
                         maxPrice = null;
                         category = null;
-                        upcoming = true;
+                        upcoming = false;
                         query = '';
                         search.clear();
                       });
@@ -722,6 +731,7 @@ class EventCard extends StatelessWidget {
                     kind: e.art,
                     height: 240,
                     imageAsset: e.imageAsset,
+                    imageBase64: e.imageBase64,
                     imageLabel: e.title.replaceAll('\n', ' '),
                   ),
                   if (finished)
@@ -1047,6 +1057,7 @@ class EventDetail extends StatelessWidget {
                       kind: e.art,
                       height: 280,
                       imageAsset: e.imageAsset,
+                      imageBase64: e.imageBase64,
                       imageLabel: e.title.replaceAll('\n', ' '),
                     ),
                     if (finished)

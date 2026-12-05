@@ -70,6 +70,23 @@ void main() {
       expect(find.text('Usar mi ubicación'), findsNothing);
       expect(find.text('A menos de 5 km'), findsNothing);
       expect(find.text('2 eventos a 5 km de ti'), findsOneWidget);
+      final controller = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .mapController!;
+      final initialCenter = controller.camera.center;
+      await tester.dragFrom(
+        tester.getCenter(find.byType(FlutterMap)) + const Offset(70, 0),
+        const Offset(90, 20),
+      );
+      await tester.pumpAndSettle();
+      final movedCenter = controller.camera.center;
+      expect(movedCenter, isNot(initialCenter));
+      state.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(controller.camera.center, movedCenter);
+      await tester.tap(find.byTooltip('Volver a mi ubicación'));
+      await tester.pumpAndSettle();
+      expect(controller.camera.center, initialCenter);
       final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
       expect(layer.markers, hasLength(3));
       expect(
@@ -149,6 +166,36 @@ void main() {
       state.dispose();
     },
   );
+  testWidgets('Events sharing a location are separately selectable', (
+    tester,
+  ) async {
+    mobile(tester);
+    final state = NearbyState();
+    await state.initialize();
+    state.events = [sample('Evento A', .01), sample('Evento B', .01)];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: MapView(state: state)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(layer.markers, hasLength(2));
+    expect(layer.markers.first.point.latitude, state.events.first.latitude);
+    expect(layer.markers.first.point.longitude, state.events.first.longitude);
+    await tester.tap(find.byTooltip('2 eventos en este lugar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eventos en este lugar'), findsOneWidget);
+    await tester.tap(find.text('Evento B'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EventDetail>(find.byType(EventDetail)).event.id,
+      'Evento B',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    state.dispose();
+  });
   testWidgets('Google cultural markers render into PNGs for every category', (
     tester,
   ) async {

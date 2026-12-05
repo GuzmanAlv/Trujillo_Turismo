@@ -7,6 +7,43 @@ import 'package:trujillo_cultura/src/state.dart';
 import 'memory_store.dart';
 
 void main() {
+  test(
+    'Discovery keeps all 11 flyers and puts the four December 5 events first',
+    () {
+      final events = filterEvents(
+        flyerEvents(),
+        discoveryOrder: true,
+        now: DateTime(2026, 12, 5, 12),
+        interests: {'Danza'},
+      );
+      expect(events, hasLength(11));
+      expect(events.take(4).map((e) => e.id).toSet(), {
+        'clausura-lectura-2026',
+        'festival-karate-2026',
+        'taller-lettering-2026',
+        'tiempo-vinilos-2026',
+      });
+      expect(events.last.start.isBefore(DateTime(2026, 12, 5)), isTrue);
+      final today = filterEvents(flyerEvents(), day: DateTime(2026, 12, 5));
+      expect(today, hasLength(4));
+    },
+  );
+  test('Upcoming filter includes ongoing events until their end', () {
+    final noon = filterEvents(
+      flyerEvents(),
+      upcomingOnly: true,
+      now: DateTime(2026, 12, 5, 12),
+    );
+    expect(noon, hasLength(9));
+    expect(noon.any((e) => e.id == 'festival-karate-2026'), isTrue);
+    final afternoon = filterEvents(
+      flyerEvents(),
+      upcomingOnly: true,
+      now: DateTime(2026, 12, 5, 14),
+    );
+    expect(afternoon.any((e) => e.id == 'festival-karate-2026'), isFalse);
+    expect(afternoon.any((e) => e.id == 'tiempo-vinilos-2026'), isTrue);
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
   test(
@@ -83,7 +120,7 @@ void main() {
             !e.illustrative &&
             e.priceKnown &&
             e.price == 0 &&
-            e.approximateLocation,
+            !e.approximateLocation,
       ),
       isTrue,
     );
@@ -369,7 +406,14 @@ void main() {
       await a.toggleSaved('marinera');
       await a.toggleLiked('jazz');
       await a.toggleInterest('Teatro');
+      await a.applyAsOrganizer({'organization': 'Cultura Norte'});
+      final reviewer = AppState(store: store);
+      await reviewer.initialize();
+      await reviewer.editorial.refresh('admin', isAdmin: true);
+      await reviewer.editorial.review('Ana', application: true, approve: true);
+      await a.refreshEditorial();
       await a.saveDraft({'title': 'Mi evento'});
+      reviewer.dispose();
       final b = AppState(store: store);
       await b.initialize();
       expect(b.saved, contains('marinera'));

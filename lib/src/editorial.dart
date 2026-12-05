@@ -102,6 +102,11 @@ class EditorialRepository {
 
   Future<void> save(Map<String, dynamic> input) async {
     _requireUser();
+    if (!organizer && !admin) {
+      throw StateError(
+        'Tu solicitud de organizador debe estar aprobada para crear eventos.',
+      );
+    }
     final existing = input['id'] == null
         ? null
         : submissions.firstWhere(
@@ -143,6 +148,15 @@ class EditorialRepository {
   }
 
   static void validateEvent(Map<String, dynamic> data) {
+    final photo = data['imageBase64'];
+    if (photo is! String || photo.isEmpty || photo.length > 280000) {
+      throw StateError('Añade una foto del evento (máximo 200 KB).');
+    }
+    try {
+      base64Decode(photo);
+    } on FormatException {
+      throw StateError('La foto del evento no es válida.');
+    }
     for (final key in ['title', 'organizer', 'venue', 'description']) {
       if ((data[key] as String? ?? '').trim().isEmpty) {
         throw StateError('Completa los datos del evento.');

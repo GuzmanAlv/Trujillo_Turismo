@@ -14,7 +14,8 @@ service cloud.firestore {
         && d.start is string && d.start.size() >= 19
         && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
         && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
-        && d.price is number && d.price >= 0;
+        && d.price is number && d.price >= 0
+        && d.imageBase64 is string && d.imageBase64.size() > 0 && d.imageBase64.size() <= 280000;
     }
     match /roles/{uid} {
       allow read: if admin() || (signedIn() && request.auth.uid == uid);
@@ -40,8 +41,8 @@ service cloud.firestore {
     }
     match /eventSubmissions/{id} {
       allow read: if admin() || owner(resource.data);
-      allow create: if owner(request.resource.data) && request.resource.data.status == 'draft';
-      allow update: if (owner(resource.data) && request.resource.data.ownerId == resource.data.ownerId
+      allow create: if (organizer() || admin()) && owner(request.resource.data) && request.resource.data.status == 'draft';
+      allow update: if ((organizer() || admin()) && owner(resource.data) && request.resource.data.ownerId == resource.data.ownerId
         && resource.data.status in ['draft','rejected']
         && (request.resource.data.status == 'draft' || (request.resource.data.status == 'pending' && (organizer() || admin()) && validEvent(request.resource.data)))
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reviewedBy','reviewedAt']))

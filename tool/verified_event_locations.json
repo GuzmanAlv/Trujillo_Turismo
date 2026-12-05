@@ -1,0 +1,56 @@
+[
+  {
+    "ids": [
+      "clausura-lectura-2026",
+      "clausura-musica-2026",
+      "festival-karate-2026"
+    ],
+    "latitude": -8.11698,
+    "longitude": -79.02419,
+    "source": "https://mapcarta.com/W523824052"
+  },
+  {
+    "ids": [
+      "adiestramiento-canino-2026"
+    ],
+    "latitude": -8.097006,
+    "longitude": -79.0272476,
+    "source": "https://pe.near-place.com/parque-del-divino-maestro-sarmiento-trujillo"
+  },
+  {
+    "ids": [
+      "ceramica-cultural-2026"
+    ],
+    "latitude": -8.1239538,
+    "longitude": -79.0255891,
+    "venue": "CECAT Marcial Acharán · Av. América Sur 2490, Trujillo",
+    "source": "https://maps.app.goo.gl/8H8iV6A5wGpcUvYL7"
+  },
+  {
+    "ids": [
+      "taller-lettering-2026",
+      "tiempo-vinilos-2026"
+    ],
+    "latitude": -8.141562,
+    "longitude": -78.99215,
+    "source": "https://es.wikipedia.org/wiki/Museo_Huacas_de_Moche"
+  },
+  {
+    "ids": [
+      "feria-vinilo-viernes-2026",
+      "feria-vinilo-sabado-2026"
+    ],
+    "latitude": -8.106319,
+    "longitude": -79.02605,
+    "source": "https://aftrujillo.org.pe/contacto/"
+  },
+  {
+    "ids": [
+      "cascanueces-sabado-2026",
+      "cascanueces-domingo-2026"
+    ],
+    "latitude": -8.1273974723559,
+    "longitude": -79.031044850309,
+    "source": "https://es.wikipedia.org/wiki/Teatro_V%C3%ADctor_Ra%C3%BAl_Lozano_Ib%C3%A1%C3%B1ez"
+  }
+]

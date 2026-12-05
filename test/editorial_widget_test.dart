@@ -33,7 +33,9 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('Organizer can send a draft only after approval', (tester) async {
+  testWidgets('Only approved organizers can create events and send drafts', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -43,6 +45,19 @@ void main() {
     await state.initialize();
     await state.demoLogin('Ana');
     await state.applyAsOrganizer({'organization': 'Cultura Norte'});
+    await tester.pumpWidget(
+      MaterialApp(home: OrganizerDashboardView(state: state)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Enviar a revisión'), findsNothing);
+    expect(find.text('Crear borrador de evento'), findsNothing);
+    final admin = EditorialRepository(store);
+    await admin.refresh('admin', isAdmin: true);
+    await admin.review('Ana', application: true, approve: true);
+    await state.refreshEditorial();
+    await tester.pumpAndSettle();
+    expect(find.text('Organizador aprobado'), findsOneWidget);
+    expect(find.text('Crear borrador de evento'), findsOneWidget);
     await state.saveDraft({
       'title': 'Festival de arte',
       'organizer': 'Cultura Norte',
@@ -56,18 +71,9 @@ void main() {
       'latitude': -8.11,
       'longitude': -79.02,
       'price': 0,
+      'imageBase64': 'aW1hZ2U=',
     });
-    await tester.pumpWidget(
-      MaterialApp(home: OrganizerDashboardView(state: state)),
-    );
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Enviar a revisión'), findsNothing);
-    final admin = EditorialRepository(store);
-    await admin.refresh('admin', isAdmin: true);
-    await admin.review('Ana', application: true, approve: true);
-    await state.refreshEditorial();
-    await tester.pumpAndSettle();
-    expect(find.text('Organizador aprobado'), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Enviar a revisión'));
     await tester.tap(find.byTooltip('Enviar a revisión'));
     await tester.pumpAndSettle();

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -135,19 +136,22 @@ class _BandPainter extends CustomPainter {
 class EventArt extends StatelessWidget {
   final int kind;
   final double height;
-  final String? imageAsset, imageLabel;
+  final String? imageAsset, imageLabel, imageBase64;
   const EventArt({
     super.key,
     required this.kind,
     this.height = 250,
     this.imageAsset,
+    this.imageBase64,
     this.imageLabel,
   });
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: imageAsset == null
+    child: imageBase64 != null && imageBase64!.isNotEmpty
+        ? _uploadedImage()
+        : imageAsset == null
         ? CustomPaint(painter: CulturalArtPainter(kind))
         : Image.asset(
             imageAsset!,
@@ -160,6 +164,23 @@ class EventArt extends StatelessWidget {
                 CustomPaint(painter: CulturalArtPainter(kind)),
           ),
   );
+
+  Widget _uploadedImage() {
+    try {
+      return Image.memory(
+        base64Decode(imageBase64!),
+        height: height,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        cacheWidth: 1000,
+        semanticLabel: imageLabel,
+        errorBuilder: (_, error, stackTrace) =>
+            CustomPaint(painter: CulturalArtPainter(kind)),
+      );
+    } on FormatException {
+      return CustomPaint(painter: CulturalArtPainter(kind));
+    }
+  }
 }
 
 class CulturalArtPainter extends CustomPainter {

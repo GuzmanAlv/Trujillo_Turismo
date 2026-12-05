@@ -10,11 +10,13 @@ test('Roles cannot be escalated and only admin publishes',async()=>{
  await assertSucceeds(setDoc(doc(user,'organizerApplications/ana'),{ownerId:'ana',organization:'Cultura Norte',status:'pending',submittedAt:'today'}));
  await assertFails(getDoc(doc(other,'organizerApplications/ana')));
  await assertFails(updateDoc(doc(user,'organizerApplications/ana'),{status:'approved'}));
+ await assertFails(setDoc(doc(user,'eventSubmissions/blocked'),{ownerId:'ana',status:'draft'}));
  const batch=writeBatch(admin);batch.update(doc(admin,'organizerApplications/ana'),{status:'approved',reviewedBy:'admin'});batch.set(doc(admin,'roles/ana'),{organizer:true});await assertSucceeds(batch.commit());
- const draft={ownerId:'ana',title:'Festival',organizer:'Cultura',description:'Programa',venue:'Plaza',category:'Arte',start:'2030-01-01T18:00:00Z',latitude:-8.11,longitude:-79.02,price:0,status:'draft'};
+ const draft={ownerId:'ana',title:'Festival',organizer:'Cultura',description:'Programa',venue:'Plaza',category:'Arte',start:'2030-01-01T18:00:00Z',latitude:-8.11,longitude:-79.02,price:0,status:'draft',imageBase64:'aW1hZ2U='};
  await assertSucceeds(setDoc(doc(user,'eventSubmissions/event'),draft));
  await assertFails(getDoc(doc(other,'eventSubmissions/event')));
  await assertFails(updateDoc(doc(user,'eventSubmissions/event'),{status:'published'}));
+ await assertFails(updateDoc(doc(user,'eventSubmissions/event'),{status:'pending',imageBase64:''}));
  await assertSucceeds(updateDoc(doc(user,'eventSubmissions/event'),{status:'pending'}));
  await assertFails(setDoc(doc(user,'events/event'),{...draft,published:true}));
  const publish=writeBatch(admin);publish.update(doc(admin,'eventSubmissions/event'),{status:'published',reviewedBy:'admin'});publish.set(doc(admin,'events/event'),{...draft,status:'published',published:true});await assertSucceeds(publish.commit());

@@ -30,6 +30,7 @@ void main() {
     'latitude': -8.11,
     'longitude': -79.02,
     'price': 0,
+    'imageBase64': 'aW1hZ2U=',
   };
   test(
     'Application, approval, review and publication across accounts',
@@ -39,9 +40,8 @@ void main() {
           admin = EditorialRepository(store);
       await organizer.refresh('ana', isAdmin: false);
       await organizer.apply({'organization': 'Cultura Norte'});
-      await organizer.save(event());
-      final id = organizer.submissions.single['id'] as String;
-      await expectLater(organizer.submit(id), throwsStateError);
+      await expectLater(organizer.save(event()), throwsStateError);
+      expect(organizer.submissions, isEmpty);
       await expectLater(
         organizer.review('ana', application: true, approve: true),
         throwsStateError,
@@ -50,11 +50,17 @@ void main() {
       await admin.review('ana', application: true, approve: true);
       await organizer.refresh('ana', isAdmin: false);
       expect(organizer.organizer, isTrue);
+      await organizer.save(event());
+      final id = organizer.submissions.single['id'] as String;
+      await organizer.save({...event(), 'id': id, 'imageBase64': ''});
+      await expectLater(organizer.submit(id), throwsStateError);
+      await organizer.save({...event(), 'id': id});
       await organizer.submit(id);
       expect(await organizer.publishedLocal(), isEmpty);
       await admin.refresh('admin', isAdmin: true);
       await admin.review(id, application: false, approve: true);
       expect((await organizer.publishedLocal()).single.title, 'Festival');
+      expect((await organizer.publishedLocal()).single.imageBase64, 'aW1hZ2U=');
       await expectLater(
         admin.review(id, application: false, approve: true),
         throwsStateError,

@@ -44,6 +44,8 @@ class AppState extends ChangeNotifier {
       await (_googleInitialization ??= GoogleSignIn.instance.initialize(
         serverClientId: googleWebClientId,
       ));
+      // Clear a stale Credential Manager session before a fresh account choice.
+      await GoogleSignIn.instance.signOut();
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
       if (idToken == null) {

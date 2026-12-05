@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,7 @@ const _avatarOptions = [
   _AvatarOption('chico-ondas', 'Ondas'),
 ];
 
-Widget _profileImage(AppState state, {double radius = 30}) {
+Widget profileImage(AppState state, {double radius = 30}) {
   final option = _avatarOptions
       .where((a) => a.id == state.profileAvatarId)
       .firstOrNull;
@@ -235,7 +236,7 @@ class ProfileView extends StatelessWidget {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              _profileImage(state),
+                              profileImage(state),
                               Positioned(
                                 right: -3,
                                 bottom: -3,
@@ -418,52 +419,54 @@ class ProfileView extends StatelessWidget {
               ),
             ),
             const Divider(color: line),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2F7F7),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Eyebrow('Para quienes crean cultura'),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Tu evento merece\nencontrar a su gente.',
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: ink,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Solicita un espacio para compartir tus actividades culturales y turísticas.',
-                    style: TextStyle(fontSize: 13, color: muted),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => state.organizerApplication == null
-                            ? OrganizerApplicationView(state: state)
-                            : OrganizerDashboardView(state: state),
+            if (!state.isAdministrator) ...[
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2F7F7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Eyebrow('Para quienes crean cultura'),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Tu evento merece\nencontrar a su gente.',
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: ink,
                       ),
                     ),
-                    icon: const Icon(Icons.campaign_outlined),
-                    label: Text(
-                      state.organizerApplication == null
-                          ? 'Quiero ser organizador'
-                          : 'Mi espacio de organizador',
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Solicita un espacio para compartir tus actividades culturales y turísticas.',
+                      style: TextStyle(fontSize: 13, color: muted),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => state.organizerApplication == null
+                              ? OrganizerApplicationView(state: state)
+                              : OrganizerDashboardView(state: state),
+                        ),
+                      ),
+                      icon: const Icon(Icons.campaign_outlined),
+                      label: Text(
+                        state.organizerApplication == null
+                            ? 'Quiero ser organizador'
+                            : 'Mi espacio de organizador',
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 26),
             const WovenBand(),
             if (AppState.mapsEnabled)
@@ -560,13 +563,26 @@ class _LoginViewState extends State<LoginView> {
     } on FirebaseAuthException catch (e) {
       if (mounted) {
         setState(
-          () => error = switch (e.code) {
-            'email-already-in-use' => 'Ese correo ya tiene una cuenta.',
-            'weak-password' => 'Elige una contraseña más segura.',
-            'too-many-requests' => 'Demasiados intentos. Prueba más tarde.',
-            'network-request-failed' => 'Revisa tu conexión a internet.',
-            _ => 'No pudimos acceder. Revisa tu correo y contraseña.',
-          },
+          () => error = google
+              ? switch (e.code) {
+                  'operation-not-allowed' =>
+                    'El acceso con Google no está disponible por el momento.',
+                  'account-exists-with-different-credential' =>
+                    'Este correo ya usa otro método de acceso. Inicia sesión con ese método.',
+                  'network-request-failed' => 'Revisa tu conexión a internet.',
+                  _ => 'No pudimos entrar con Google. Inténtalo de nuevo.',
+                }
+              : switch (e.code) {
+                  'email-already-in-use' => 'Ese correo ya tiene una cuenta.',
+                  'weak-password' => 'Elige una contraseña más segura.',
+                  'too-many-requests' =>
+                    'Demasiados intentos. Prueba más tarde.',
+                  'network-request-failed' => 'Revisa tu conexión a internet.',
+                  'invalid-credential' ||
+                  'user-not-found' ||
+                  'wrong-password' => 'Correo o contraseña incorrectos.',
+                  _ => 'No pudimos acceder. Inténtalo de nuevo.',
+                },
         );
       }
     } catch (_) {
@@ -1073,21 +1089,24 @@ class OrganizerDashboardView extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 8),
-          const Text(
-            'Puedes preparar eventos como borradores. Al aprobar tu solicitud podrás enviarlos a revisión para su publicación.',
+          Text(
+            state.isOrganizer || state.isAdministrator
+                ? 'Ya puedes crear eventos y enviarlos a revisión.'
+                : 'Cuando el administrador apruebe tu solicitud podrás crear eventos.',
             style: TextStyle(color: muted),
           ),
           const SizedBox(height: 22),
-          FilledButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => OrganizerView(state: state),
+          if (state.isOrganizer || state.isAdministrator)
+            FilledButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => OrganizerView(state: state),
+                ),
               ),
+              icon: const Icon(Icons.add),
+              label: const Text('Crear borrador de evento'),
             ),
-            icon: const Icon(Icons.add),
-            label: const Text('Crear borrador de evento'),
-          ),
           const SizedBox(height: 28),
           Text(
             'Mis publicaciones (${state.drafts.length})',
@@ -1108,7 +1127,9 @@ class OrganizerDashboardView extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.edit_note, color: terra),
                 title: Text(d['title'] as String? ?? 'Evento sin título'),
-                onTap: ['draft', 'rejected'].contains(d['status'])
+                onTap:
+                    (state.isOrganizer || state.isAdministrator) &&
+                        ['draft', 'rejected'].contains(d['status'])
                     ? () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
@@ -1176,6 +1197,7 @@ class _OrganizerViewState extends State<OrganizerView> {
     organizer.text = d['organizer'] as String? ?? '';
     venue.text = d['venue'] as String? ?? '';
     url.text = d['sourceUrl'] as String? ?? '';
+    imageBase64 = d['imageBase64'] as String?;
     description.text = d['description'] as String? ?? '';
     latitude.text = (d['latitude'] ?? '').toString();
     longitude.text = (d['longitude'] ?? '').toString();
@@ -1189,6 +1211,37 @@ class _OrganizerViewState extends State<OrganizerView> {
   DateTime? date;
   TimeOfDay? time;
   bool busy = false;
+  String? imageBase64;
+
+  Future<void> pickEventPhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1000,
+        maxHeight: 1000,
+        imageQuality: 65,
+        requestFullMetadata: false,
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > 200 * 1024) {
+        toast(
+          context,
+          'Elige una foto de hasta 200 KB. Puedes reducir su tamaño e intentarlo de nuevo.',
+        );
+        return;
+      }
+      final decoded = await decodeImageFromList(bytes);
+      decoded.dispose();
+      if (mounted) setState(() => imageBase64 = base64Encode(bytes));
+    } catch (_) {
+      if (mounted) {
+        toast(context, 'No se pudo abrir la foto. Elige otra imagen.');
+      }
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -1209,147 +1262,200 @@ class _OrganizerViewState extends State<OrganizerView> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Un nuevo encuentro')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: Form(
-          key: form,
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              const Eyebrow('Espacio de organizadores'),
-              const SizedBox(height: 12),
-              Text(
-                'Dale forma a tu evento',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Prepara los datos de tu evento. Después de la aprobación de tu organización puedes enviarlo a revisión.',
-                style: TextStyle(color: muted),
-              ),
-              const SizedBox(height: 24),
-              input(title, 'Nombre del evento'),
-              input(organizer, 'Organizador o institución'),
-              input(venue, 'Lugar y dirección'),
-              input(latitude, 'Latitud (ejemplo: -8.1116)'),
-              input(longitude, 'Longitud (ejemplo: -79.0287)'),
-              input(price, 'Precio en soles (0 para ingreso libre)'),
-              DropdownButtonFormField<String>(
-                initialValue: category,
-                decoration: const InputDecoration(labelText: 'Categoría'),
-                items: categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: (v) => setState(() => category = v!),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 730)),
-                  );
-                  if (d != null && mounted) setState(() => date = d);
-                },
-                icon: const Icon(Icons.calendar_today),
-                label: Text(
-                  date == null
-                      ? 'Elegir fecha'
-                      : '${shortDate(date!)} ${date!.year}',
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final t = await showTimePicker(
-                    context: context,
-                    initialTime: const TimeOfDay(hour: 18, minute: 0),
-                  );
-                  if (t != null && mounted) setState(() => time = t);
-                },
-                icon: const Icon(Icons.schedule),
-                label: Text(
-                  time == null ? 'Elegir hora' : time!.format(context),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: url,
-                decoration: const InputDecoration(
-                  labelText: 'Enlace original (opcional)',
-                  hintText: 'https://…',
-                ),
-                keyboardType: TextInputType.url,
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return null;
-                  final u = Uri.tryParse(v.trim());
-                  return u != null && u.scheme == 'https' && u.host.isNotEmpty
-                      ? null
-                      : 'Usa un enlace https válido';
-                },
-              ),
-              const SizedBox(height: 16),
-              input(description, 'Descripción del evento', lines: 4),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        if (!form.currentState!.validate()) return;
-                        if (date == null || time == null) {
-                          toast(context, 'Elige fecha y hora para el evento.');
-                          return;
-                        }
-                        final start = DateTime(
-                          date!.year,
-                          date!.month,
-                          date!.day,
-                          time!.hour,
-                          time!.minute,
+    body: !(widget.state.isOrganizer || widget.state.isAdministrator)
+        ? const Center(
+            child: Text('Tu solicitud debe estar aprobada para crear eventos.'),
+          )
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Form(
+                key: form,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    const Eyebrow('Espacio de organizadores'),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Dale forma a tu evento',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Completa los datos y añade una foto. Después podrás enviar el evento a revisión.',
+                      style: TextStyle(color: muted),
+                    ),
+                    const SizedBox(height: 24),
+                    input(title, 'Nombre del evento'),
+                    input(organizer, 'Organizador o institución'),
+                    if (imageBase64 != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: EventArt(
+                          kind: 0,
+                          height: 200,
+                          imageBase64: imageBase64,
+                          imageLabel: 'Foto del evento',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    OutlinedButton.icon(
+                      key: const Key('event-photo-picker'),
+                      onPressed: busy ? null : pickEventPhoto,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(
+                        imageBase64 == null
+                            ? 'Añadir foto del evento'
+                            : 'Cambiar foto del evento',
+                      ),
+                    ),
+                    const Text(
+                      'Foto obligatoria · Hasta 200 KB',
+                      style: TextStyle(color: muted),
+                    ),
+                    const SizedBox(height: 16),
+                    input(venue, 'Lugar y dirección'),
+                    input(latitude, 'Latitud (ejemplo: -8.1116)'),
+                    input(longitude, 'Longitud (ejemplo: -79.0287)'),
+                    input(price, 'Precio en soles (0 para ingreso libre)'),
+                    DropdownButtonFormField<String>(
+                      initialValue: category,
+                      decoration: const InputDecoration(labelText: 'Categoría'),
+                      items: categories
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => category = v!),
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 730),
+                          ),
                         );
-                        if (!start.isAfter(DateTime.now())) {
-                          toast(
-                            context,
-                            'La fecha del evento debe ser futura.',
-                          );
-                          return;
-                        }
-                        setState(() => busy = true);
-                        try {
-                          await widget.state.saveDraft({
-                            if (widget.draft != null) 'id': widget.draft!['id'],
-                            'latitude': double.tryParse(latitude.text.trim()),
-                            'longitude': double.tryParse(longitude.text.trim()),
-                            'price': double.tryParse(price.text.trim()),
-                            'source': 'Publicación del organizador',
-                            'title': title.text.trim(),
-                            'organizer': organizer.text.trim(),
-                            'venue': venue.text.trim(),
-                            'sourceUrl': url.text.trim(),
-                            'description': description.text.trim(),
-                            'category': category,
-                            'start': start.toUtc().toIso8601String(),
-                          });
-                          if (context.mounted) {
-                            Navigator.pop(context);
-                            toast(context, 'Borrador guardado.');
-                          }
-                        } catch (_) {
-                          if (context.mounted) {
-                            toast(context, 'No se pudo guardar el borrador.');
-                          }
-                        } finally {
-                          if (mounted) setState(() => busy = false);
-                        }
+                        if (d != null && mounted) setState(() => date = d);
                       },
-                child: Text(busy ? 'Guardando…' : 'Guardar borrador'),
+                      icon: const Icon(Icons.calendar_today),
+                      label: Text(
+                        date == null
+                            ? 'Elegir fecha'
+                            : '${shortDate(date!)} ${date!.year}',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 18, minute: 0),
+                        );
+                        if (t != null && mounted) setState(() => time = t);
+                      },
+                      icon: const Icon(Icons.schedule),
+                      label: Text(
+                        time == null ? 'Elegir hora' : time!.format(context),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: url,
+                      decoration: const InputDecoration(
+                        labelText: 'Enlace original (opcional)',
+                        hintText: 'https://…',
+                      ),
+                      keyboardType: TextInputType.url,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final u = Uri.tryParse(v.trim());
+                        return u != null &&
+                                u.scheme == 'https' &&
+                                u.host.isNotEmpty
+                            ? null
+                            : 'Usa un enlace https válido';
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    input(description, 'Descripción del evento', lines: 4),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              if (!form.currentState!.validate()) return;
+                              if (imageBase64 == null || imageBase64!.isEmpty) {
+                                toast(context, 'Añade una foto del evento.');
+                                return;
+                              }
+                              if (date == null || time == null) {
+                                toast(
+                                  context,
+                                  'Elige fecha y hora para el evento.',
+                                );
+                                return;
+                              }
+                              final start = DateTime(
+                                date!.year,
+                                date!.month,
+                                date!.day,
+                                time!.hour,
+                                time!.minute,
+                              );
+                              if (!start.isAfter(DateTime.now())) {
+                                toast(
+                                  context,
+                                  'La fecha del evento debe ser futura.',
+                                );
+                                return;
+                              }
+                              setState(() => busy = true);
+                              try {
+                                await widget.state.saveDraft({
+                                  if (widget.draft != null)
+                                    'id': widget.draft!['id'],
+                                  'latitude': double.tryParse(
+                                    latitude.text.trim(),
+                                  ),
+                                  'longitude': double.tryParse(
+                                    longitude.text.trim(),
+                                  ),
+                                  'price': double.tryParse(price.text.trim()),
+                                  'source': 'Publicación del organizador',
+                                  'title': title.text.trim(),
+                                  'imageBase64': imageBase64,
+                                  'organizer': organizer.text.trim(),
+                                  'venue': venue.text.trim(),
+                                  'sourceUrl': url.text.trim(),
+                                  'description': description.text.trim(),
+                                  'category': category,
+                                  'start': start.toUtc().toIso8601String(),
+                                });
+                                if (context.mounted) {
+                                  Navigator.pop(context);
+                                  toast(context, 'Borrador guardado.');
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  toast(
+                                    context,
+                                    'No se pudo guardar el borrador.',
+                                  );
+                                }
+                              } finally {
+                                if (mounted) setState(() => busy = false);
+                              }
+                            },
+                      child: Text(busy ? 'Guardando…' : 'Guardar borrador'),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    ),
   );
   Widget input(TextEditingController c, String label, {int lines = 1}) =>
       Padding(

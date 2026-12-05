@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "eventSubmissions", "fieldPath": "imageBase64", "indexes": []},
+    {"collectionGroup": "events", "fieldPath": "imageBase64", "indexes": []}
+  ]
+}

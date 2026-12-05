@@ -305,6 +305,19 @@ void main() {
     await tester.tap(find.text('Ondas'));
     await tester.pumpAndSettle();
     expect(state.profileAvatarId, 'chico-ondas');
+    await tester.tap(find.text('Descubrir'));
+    await tester.pumpAndSettle();
+    final discoverAvatar = find.descendant(
+      of: find.byKey(const Key('discover-profile-button')),
+      matching: find.byType(CircleAvatar),
+    );
+    expect(
+      tester.widget<CircleAvatar>(discoverAvatar).backgroundImage,
+      const AssetImage('assets/images/avatars/chico-ondas.webp'),
+    );
+    await tester.tap(find.byKey(const Key('discover-profile-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-avatar-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

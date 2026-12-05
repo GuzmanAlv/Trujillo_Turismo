@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app.dart';
 import 'state.dart';
+import 'design.dart';
 
 String editorialStatus(dynamic status) => switch (status) {
   'pending' => 'Pendiente de revisión',
@@ -140,13 +141,24 @@ class _AdminViewState extends State<AdminView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${item[application ? 'organization' : 'title'] ?? ''}',
+                                application
+                                    ? 'Organizador: ${item['organization'] ?? 'Sin nombre'}'
+                                    : '${item['title'] ?? ''}',
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
+                              if (!application &&
+                                  item['imageBase64'] is String) ...[
+                                const SizedBox(height: 12),
+                                EventArt(
+                                  kind: 0,
+                                  height: 180,
+                                  imageBase64: item['imageBase64'] as String,
+                                  imageLabel: 'Foto del evento a revisar',
+                                ),
+                              ],
                               for (final key
                                   in application
                                       ? [
-                                          'ownerId',
                                           'contact',
                                           'email',
                                           'phone',
@@ -166,7 +178,7 @@ class _AdminViewState extends State<AdminView> {
                                         ])
                                 if (item[key] != null)
                                   SelectableText(
-                                    '${const {'ownerId': 'Cuenta', 'contact': 'Contacto', 'email': 'Correo', 'phone': 'Teléfono', 'website': 'Referencia', 'description': 'Descripción', 'organizer': 'Organizador', 'category': 'Categoría', 'venue': 'Lugar', 'start': 'Fecha', 'latitude': 'Latitud', 'longitude': 'Longitud', 'price': 'Precio (S/)', 'sourceUrl': 'Fuente'}[key] ?? key}: ${item[key]}',
+                                    '${const {'contact': 'Contacto', 'email': 'Correo', 'phone': 'Teléfono', 'website': 'Referencia', 'description': 'Descripción', 'organizer': 'Organizador', 'category': 'Categoría', 'venue': 'Lugar', 'start': 'Fecha', 'latitude': 'Latitud', 'longitude': 'Longitud', 'price': 'Precio (S/)', 'sourceUrl': 'Fuente'}[key] ?? key}: ${item[key]}',
                                   ),
                               const SizedBox(height: 12),
                               Wrap(
