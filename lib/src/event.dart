@@ -624,9 +624,12 @@ List<CulturalEvent> flyerEvents() => [
 
 List<CulturalEvent> catalogWithPublishedEvents(
   List<CulturalEvent> bundled,
-  List<CulturalEvent> published,
-) {
-  final base = published.isEmpty
+  List<CulturalEvent> published, {
+  bool includeBundled = true,
+}) {
+  final base = !includeBundled
+      ? const <CulturalEvent>[]
+      : published.isEmpty
       ? bundled
       : bundled.where((event) => !event.illustrative);
   return <String, CulturalEvent>{

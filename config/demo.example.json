@@ -8,5 +8,6 @@
   "ROUTES_ENABLED": "false",
   "ROUTES_API_URL": "",
   "DEMO_ADMIN_EMAIL": "",
-  "GOOGLE_WEB_CLIENT_ID": ""
+  "GOOGLE_WEB_CLIENT_ID": "",
+  "INCLUDE_BUNDLED_FLYERS": "true"
 }

@@ -9,6 +9,46 @@ import 'memory_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final events = demoEvents(DateTime(2026, 10, 19));
+  test(
+    'Firebase simulation includes flyers only when requested, without duplicates',
+    () {
+      final flyers = flyerEvents();
+      expect(
+        catalogWithPublishedEvents(flyers, [], includeBundled: false),
+        isEmpty,
+      );
+      expect(
+        catalogWithPublishedEvents(flyers, [], includeBundled: true),
+        hasLength(flyers.length),
+      );
+      final source = flyers.first;
+      final published = CulturalEvent(
+        id: source.id,
+        title: 'Datos actualizados por el administrador',
+        category: source.category,
+        venue: source.venue,
+        organizer: source.organizer,
+        description: source.description,
+        start: source.start,
+        latitude: source.latitude,
+        longitude: source.longitude,
+        price: source.price,
+      );
+      final combined = catalogWithPublishedEvents(flyers, [
+        published,
+      ], includeBundled: true);
+      expect(combined, hasLength(flyers.length));
+      expect(
+        combined.where((event) => event.id == source.id).single,
+        same(published),
+      );
+      expect(combined.every((event) => !event.illustrative), isTrue);
+      expect(
+        catalogWithPublishedEvents(flyers, [published], includeBundled: false),
+        [published],
+      );
+    },
+  );
   test('Firebase catalog keeps flyers and falls back to bundled demo', () {
     final bundled = [...events, ...flyerEvents()];
     expect(catalogWithPublishedEvents(bundled, []), hasLength(29));

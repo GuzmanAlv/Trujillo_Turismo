@@ -1,6 +1,6 @@
 # Activar Google Maps en Trama (Android)
 
-La vista de Google Maps ya está conectada a los filtros, marcadores, selección de eventos y botón «Usar mi ubicación». Mientras no se active con una clave propia, la app muestra el mapa anterior de OpenStreetMap para conservar una vista funcional en desarrollo. La ruta externa «Cómo llegar» sigue abriendo Google Maps.
+La vista de Google Maps solicita la ubicación al entrar a «Cerca de mí», centra un radio de 5 km y usa marcadores con iconos de categorías culturales. El listado incluye todos los eventos de la categoría, ordenados de menor a mayor distancia, y crea las publicaciones conforme se recorre. Mientras no se active con una clave propia, la app muestra el mapa anterior de OpenStreetMap para conservar una vista funcional en desarrollo. La ruta externa «Cómo llegar» sigue abriendo Google Maps.
 
 ## Lo que debe configurar el equipo
 
@@ -23,7 +23,7 @@ La vista de Google Maps ya está conectada a los filtros, marcadores, selección
 
    La variable de entorno o el archivo local entran al manifiesto Android durante la compilación mediante `android/app/build.gradle.kts`. No poner la clave en Git ni en `config/demo.example.json`. Al cerrar la terminal, se pierde la variable de sesión.
 
-5. En el teléfono, abrir **Cerca de mí**. Debe verse el mapa de Google con marcadores de eventos. «Usar mi ubicación» solicita ubicación solo al pulsarlo. Si el mapa queda vacío, revisar facturación, SDK habilitado, restricción de paquete/SHA-1, permiso de red y la clave usada en esa compilación.
+5. En el teléfono, abrir **Cerca de mí**. Debe verse el mapa de Google con marcadores de eventos. El permiso se solicita al entrar a la sección; sin ubicación disponible aparece una explicación y una opción para reintentar. La sección no mantiene rastreo en segundo plano. Si el mapa queda vacío, revisar facturación, SDK habilitado, restricción de paquete/SHA-1, permiso de red y la clave usada en esa compilación.
 
 El plugin `google_maps_flutter` ya es una dependencia y `AndroidManifest.xml` ya declara `com.google.android.geo.API_KEY`. No hace falta añadir Places API, Geocoding API ni Directions API para mostrar el mapa y los marcadores. Las rutas a pie y transporte público se abren en la aplicación externa de Google Maps.
 

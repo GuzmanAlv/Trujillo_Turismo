@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trujillo_cultura/src/app.dart';
 import 'package:trujillo_cultura/src/event.dart';
@@ -195,6 +196,17 @@ void main() {
   });
 
   testWidgets('Returning user skips welcome and map works', (tester) async {
+    const channel = MethodChannel('flutter.baseflow.com/geolocator');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'isLocationServiceEnabled' ? false : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
     await launch(tester, signedIn: true);
     expect(find.text('¿Qué hacemos\nhoy?'), findsOneWidget);
     expect(find.text('Explorar como invitado →'), findsNothing);

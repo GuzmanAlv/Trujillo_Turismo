@@ -119,6 +119,10 @@ class AppState extends ChangeNotifier {
   }
 
   static const live = bool.fromEnvironment('FIREBASE_ENABLED');
+  static const includeBundledFlyers = bool.fromEnvironment(
+    'INCLUDE_BUNDLED_FLYERS',
+    defaultValue: true,
+  );
   static const mapsEnabled = bool.fromEnvironment('MAPS_ENABLED');
   final LocalStore prefs;
   final ReminderService reminders;
@@ -226,8 +230,12 @@ class AppState extends ChangeNotifier {
       final published = snapshot.docs
           .map((d) => CulturalEvent.fromJson(d.id, d.data()))
           .toList();
-      events = catalogWithPublishedEvents(_bundledEvents, published);
-      demoCatalog = published.isEmpty;
+      events = catalogWithPublishedEvents(
+        _bundledEvents,
+        published,
+        includeBundled: includeBundledFlyers,
+      );
+      demoCatalog = published.isEmpty && includeBundledFlyers;
     } else {
       final published = await editorial.publishedLocal();
       events.removeWhere((e) => published.any((p) => p.id == e.id));
