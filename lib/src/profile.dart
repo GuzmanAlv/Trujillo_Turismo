@@ -477,7 +477,7 @@ class ProfileView extends StatelessWidget {
                   onPressed: () => showLicensePage(
                     context: context,
                     applicationName: 'TrujilloFest',
-                    applicationIcon: const BrandLogo(size: 80),
+                    applicationIcon: const BrandLogo(size: 56),
                   ),
                   child: const Text('Licencias'),
                 ),

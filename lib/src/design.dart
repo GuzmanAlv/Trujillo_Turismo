@@ -13,11 +13,11 @@ const line = Color(0xFFDDE5F5);
 
 class BrandLogo extends StatelessWidget {
   final double size;
-  const BrandLogo({super.key, this.size = 112});
+  const BrandLogo({super.key, this.size = 64});
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/images/branding/trujillofest-logo.png',
+    'assets/images/branding/trujillofest-logo-transparent.png',
     width: size,
     height: size,
     fit: BoxFit.contain,
