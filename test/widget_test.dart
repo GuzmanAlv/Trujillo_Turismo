@@ -221,7 +221,7 @@ void main() {
     await launch(tester, signedIn: true);
     final profile = find.byTooltip('Tu perfil e intereses');
     final location = find.text('Trujillo');
-    expect(find.byIcon(Icons.hub_outlined), findsOneWidget);
+    expect(find.bySemanticsLabel('TrujilloFest'), findsOneWidget);
     expect(tester.getTopRight(profile).dx, greaterThan(375));
     expect(tester.getTopLeft(location).dx, greaterThan(220));
     expect(

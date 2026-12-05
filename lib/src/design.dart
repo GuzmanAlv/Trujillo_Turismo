@@ -10,6 +10,21 @@ const muted = Color(0xFF687995);
 const gold = Color(0xFFFFDF65);
 const aqua = Color(0xFF1BB9BD);
 const line = Color(0xFFDDE5F5);
+
+class BrandLogo extends StatelessWidget {
+  final double size;
+  const BrandLogo({super.key, this.size = 112});
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/branding/trujillofest-logo.png',
+    width: size,
+    height: size,
+    fit: BoxFit.contain,
+    semanticLabel: 'TrujilloFest',
+  );
+}
+
 const categoryIcons = [
   Icons.auto_awesome,
   Icons.music_note_rounded,

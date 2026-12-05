@@ -378,7 +378,7 @@ class ProfileView extends StatelessWidget {
                 if (!ok && context.mounted) {
                   toast(
                     context,
-                    'Activa las notificaciones de Trama en Android.',
+                    'Activa las notificaciones de TrujilloFest en Android.',
                   );
                 }
               },
@@ -402,7 +402,7 @@ class ProfileView extends StatelessWidget {
                 if (!ok && context.mounted) {
                   toast(
                     context,
-                    'Activa las notificaciones de Trama en Android.',
+                    'Activa las notificaciones de TrujilloFest en Android.',
                   );
                 }
               },
@@ -474,7 +474,8 @@ class ProfileView extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => showLicensePage(
                     context: context,
-                    applicationName: 'Trama',
+                    applicationName: 'TrujilloFest',
+                    applicationIcon: const BrandLogo(size: 80),
                   ),
                   child: const Text('Licencias'),
                 ),
@@ -482,7 +483,7 @@ class ProfileView extends StatelessWidget {
             const SizedBox(height: 16),
             const Center(
               child: Text(
-                'TRAMA  /  TRUJILLO, PERÚ',
+                'TRUJILLOFEST  /  TRUJILLO, PERÚ',
                 style: TextStyle(color: muted, fontSize: 10, letterSpacing: 2),
               ),
             ),
@@ -639,17 +640,7 @@ class _LoginViewState extends State<LoginView> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.hub_outlined, color: accent, size: 28),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'trama',
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: 27,
-                          fontWeight: FontWeight.bold,
-                          color: ink,
-                        ),
-                      ),
+                      const BrandLogo(),
                       const Spacer(),
                       const Text(
                         'TRUJILLO, PERÚ',

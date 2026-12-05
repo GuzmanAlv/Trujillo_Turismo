@@ -1,5 +1,5 @@
 name: trujillo_cultura
-description: "Trama: agenda cultural y encuentros de Trujillo, Perú."
+description: "TrujilloFest: agenda cultural y encuentros de Trujillo, Perú."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -75,6 +75,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/images/branding/
     - assets/images/trujillo-login.webp
     - assets/images/events/
     - assets/images/avatars/
